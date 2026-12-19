@@ -1,0 +1,140 @@
+{
+  "finite_differences": {
+    "FC.input": {
+      "relative": 9.909884454672e-10,
+      "absolute": 2.6662450025582984e-11
+    },
+    "FC.parameter0": {
+      "relative": 2.1231120653463146e-10,
+      "absolute": 4.668265773943858e-11
+    },
+    "FC.parameter1": {
+      "relative": 2.7711691135310283e-11,
+      "absolute": 2.0860368987740685e-11
+    },
+    "ReLU.input": {
+      "relative": 8.307663433978569e-11,
+      "absolute": 3.547520610602817e-11
+    },
+    "Dropout.input": {
+      "relative": 2.1684000732086978e-11,
+      "absolute": 4.6040282697390467e-11
+    },
+    "BN.input": {
+      "relative": 5.82927299381778e-10,
+      "absolute": 4.1901992986481673e-10
+    },
+    "BN.parameter0": {
+      "relative": 1.9514235739952024e-11,
+      "absolute": 7.295786197403231e-11
+    },
+    "BN.parameter1": {
+      "relative": 1.0115076129942992e-11,
+      "absolute": 3.0822011609643596e-11
+    },
+    "Conv10.input": {
+      "relative": 7.428324962507777e-09,
+      "absolute": 2.158523360051845e-10
+    },
+    "Conv10.parameter0": {
+      "relative": 1.1543987365632377e-10,
+      "absolute": 2.2047519365742119e-10
+    },
+    "Conv10.parameter1": {
+      "relative": 8.53630491390462e-09,
+      "absolute": 1.1771042560809741e-10
+    },
+    "Conv21.input": {
+      "relative": 6.669376528824169e-09,
+      "absolute": 7.392850220888647e-11
+    },
+    "Conv21.parameter0": {
+      "relative": 5.160884484292068e-11,
+      "absolute": 6.589206957841043e-11
+    },
+    "Conv21.parameter1": {
+      "relative": 1.502415110766486e-11,
+      "absolute": 7.186695683003563e-11
+    },
+    "Pool1.input": {
+      "relative": 4.9502250926390655e-11,
+      "absolute": 4.0876635409858864e-11
+    },
+    "Pool2.input": {
+      "relative": 4.896114259672965e-11,
+      "absolute": 3.3233860108339286e-11
+    },
+    "model.input": {
+      "relative": 1.0742889023815434e-09,
+      "absolute": 3.5676642196058594e-11
+    },
+    "model.parameter0": {
+      "relative": 4.870168275972875e-10,
+      "absolute": 1.9186388588998682e-11
+    },
+    "model.parameter1": {
+      "relative": 0.0,
+      "absolute": 3.122502256758253e-17
+    },
+    "model.parameter2": {
+      "relative": 3.9057255526407465e-10,
+      "absolute": 2.5998987684960895e-11
+    },
+    "model.parameter3": {
+      "relative": 1.0866463886508593e-09,
+      "absolute": 4.22780699338432e-11
+    },
+    "model.parameter4": {
+      "relative": 5.732583142414e-09,
+      "absolute": 3.327754773130298e-10
+    },
+    "model.parameter5": {
+      "relative": 0.0,
+      "absolute": 3.191891195797325e-16
+    },
+    "model.parameter6": {
+      "relative": 1.1135600987376074e-08,
+      "absolute": 1.8212892890882848e-11
+    },
+    "model.parameter7": {
+      "relative": 1.5953892400593106e-10,
+      "absolute": 1.0150658091845344e-11
+    },
+    "model.parameter8": {
+      "relative": 8.24120637738432e-10,
+      "absolute": 1.538327104588788e-11
+    },
+    "model.parameter9": {
+      "relative": 6.032256878061532e-11,
+      "absolute": 2.0511065068617995e-11
+    },
+    "stable_loss": {
+      "relative": 1.2611024271923989e-09,
+      "absolute": 9.219397467674639e-10
+    }
+  },
+  "torch_conv": {
+    "stride1_padding0": 5.329070518200751e-15,
+    "stride1_padding1": 7.105427357601002e-15,
+    "stride2_padding1": 2.6645352591003757e-15
+  },
+  "torch_mlp": {
+    "outputs": 2.220446049250313e-16,
+    "inputs": 6.661338147750939e-16,
+    "0.W": 6.661338147750939e-16,
+    "0.b": 8.326672684688674e-17,
+    "1.gamma": 6.661338147750939e-16,
+    "1.beta": 3.3306690738754696e-16,
+    "1.running_mean": 1.3877787807814457e-17,
+    "1.running_var": 0.0,
+    "4.W": 1.7763568394002505e-15,
+    "4.b": 1.1102230246251565e-15,
+    "5.gamma": 4.440892098500626e-16,
+    "5.beta": 4.440892098500626e-16,
+    "5.running_mean": 1.3877787807814457e-17,
+    "5.running_var": 0.0,
+    "7.W": 4.440892098500626e-16,
+    "7.b": 2.220446049250313e-16,
+    "pre_bn_bias_max": 3.885780586188048e-16
+  }
+}
