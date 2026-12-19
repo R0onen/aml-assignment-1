@@ -42,16 +42,16 @@ def layer_check(name, layer, x, rng, records):
         records[f'{name}.parameter{i}'] = error(p.grad.copy(), finite_difference(p.value, objective))
 
 
-def torch_mlp_check(seed=17):
+def torch_mlp_check(seed=17, hidden=5, inputs=4, classes=3):
     import torch
     from torch import nn as tnn
     torch.set_num_threads(2)
     rng = np.random.default_rng(seed)
-    model = nn.mlp(5, seed, inputs=4, classes=3, dtype=np.float64)
-    reference = tnn.Sequential(tnn.Linear(4, 5), tnn.BatchNorm1d(5), tnn.ReLU(), tnn.Identity(),
-                               tnn.Linear(5, 5), tnn.BatchNorm1d(5), tnn.ReLU(), tnn.Linear(5, 3)).double()
-    x = rng.normal(size=(7, 4))
-    mask = (rng.random((7, 5)) >= 0.2).astype(float) / 0.8
+    model = nn.mlp(hidden, seed, inputs=inputs, classes=classes, dtype=np.float64)
+    reference = tnn.Sequential(tnn.Linear(inputs, hidden), tnn.BatchNorm1d(hidden), tnn.ReLU(), tnn.Identity(),
+                               tnn.Linear(hidden, hidden), tnn.BatchNorm1d(hidden), tnn.ReLU(), tnn.Linear(hidden, classes)).double()
+    x = rng.normal(size=(7, inputs))
+    mask = (rng.random((7, hidden)) >= 0.2).astype(float) / 0.8
     model.layers[3].fixed_mask = mask
 
     class FixedDropout(tnn.Module):
