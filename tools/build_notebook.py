@@ -18,12 +18,12 @@ md('''
 # Advanced Machine Learning
 ## Take-home assignment 1
 
-**Yernur Kazhyakpar · AML52-EN · English reference draft**
+**Yernur Kazhyakpar · AML52-EN · English implementation and experiment report**
 
-**Status: personal variant required.** This notebook includes an original AI-assisted
-implementation and executed numerical diagnostics. Variant-dependent experiments
-remain unrun until the last four student-ID digits are supplied. No accuracy threshold
-is claimed without a measured final test result.
+**Variant 3084: a=3, b=0, c=8, d=4; seed=3084; H=140.** This notebook includes
+an original AI-assisted implementation and measured experiments. No accuracy
+threshold is claimed without a recorded final test result. Part A still requires
+the student's personal handwritten scan, and Part D is an individual oral defense.
 
 **Assistance and collaboration.** OpenAI Codex drafted the implementation, checks,
 workflow and text. Human discussions: not supplied by the student; complete this
@@ -79,9 +79,9 @@ and elapsed time to CSV. Cached checkpoints avoid repeating completed runs.
 ''')
 
 code('''
-STUDENT_DIGITS = None  # Replace with your last four student-ID digits as a string.
+STUDENT_DIGITS = '3084'  # Last four student-ID digits supplied by the student.
 RUN_TRAINING = True
-RUN_FINAL_TEST = False
+RUN_FINAL_TEST = True
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -167,7 +167,8 @@ correction at every step. Training uses a cosine learning-rate schedule with a
 small positive floor. Gradients accumulate until `zero_grad()` is called.
 
 **The 32-image test.** The workflow disables dropout, raises the learning rate,
-and trains only 32 training images for at most 20 epochs. Reaching 100% checks
+uses BatchNorm momentum 1.0 to avoid retaining initial statistics for a single
+batch, and trains only 32 training images for at most 20 epochs. Reaching 100% checks
 the combined data/loss/backpropagation/update path. It says nothing about
 generalisation. Its actual pass/fail result is printed after training.
 ''')
@@ -231,12 +232,11 @@ the actual 3072-input, H-hidden, 43-output shape once your variant is known.
 ''')
 
 code('''
-fixture_mlp = nn.mlp(100, 41)  # Architecture-size illustration only, not a personal experiment.
 fixture_cnn = nn.cnn(41)
 from aml.train import torch_model
 print('NumPy CNN parameters:', sum(p.value.size for p in fixture_cnn.parameters()))
 print('PyTorch CNN parameters:', sum(p.numel() for p in torch_model().parameters()))
-del fixture_mlp, fixture_cnn
+del fixture_cnn
 if V:
     full_check = torch_mlp_check(V['s'], hidden=V['H'], inputs=3072, classes=43)
     print('Actual-width MLP largest absolute difference:', max(full_check.values()))
@@ -270,7 +270,7 @@ else:
 ''')
 
 code('''
-for filename in ['overfit32.json', 'split_gap.json', 'cnn_timing.json']:
+for filename in ['overfit32_before_fix.json', 'overfit32.json', 'split_gap.json', 'cnn_timing.json']:
     path = Path('results') / filename
     print(filename, json.loads(path.read_text()) if path.exists() else 'NOT RUN')
 for name in ['mlp_track', 'mlp_random', 'numpy_cnn', 'torch_unweighted', 'torch_weighted']:
@@ -373,7 +373,8 @@ hyperparameters, validation score, duration and status. Numerical diagnostics
 come from notebook cells and `results/checks.json`. An empty experiment table
 means no training has occurred; it is not populated with illustrative scores.
 
-Two genuine implementation mistakes were found during this AI-assisted drafting:
+Two workflow mistakes and one training diagnostic issue were found during this
+AI-assisted drafting:
 
 1. Random and track splits initially had different per-class image counts. A
    two-track synthetic example reserved 30 frames per class for track validation
@@ -382,7 +383,13 @@ Two genuine implementation mistakes were found during this AI-assisted drafting:
    training-configuration change and rejected otherwise unchanged final evaluation.
    The lock now excludes that evaluation-only switch.
 
-The next cell reproduces the fixed regressions. Original failure traces are
+3. The 32-image diagnostic originally used slowly updated BatchNorm running
+   statistics. It reached perfect training-mode accuracy but only 84.375% when
+   evaluated using those statistics. Setting momentum to 1.0 for this single-batch
+   diagnostic reached 100% evaluation accuracy at epoch 13. Both actual training
+   histories are retained in the experiment log and notebook outputs.
+
+The next cell reproduces the fixed workflow regressions. Original failure traces are
 stored in `results/bugs_before.txt`, and passing traces in `results/bugs_after.txt`.
 These are workflow regressions, **not** a claim that the student personally made
 two bugs with the gradient-check/training evidence required by the assignment.
@@ -405,8 +412,8 @@ print('Protocol-switch regression: PASS')
 print('Matched validation class counts:', np.bincount(fixture_labels[track_valid]).tolist(), 'PASS')
 
 log = Path('results/experiments.csv')
-if log.exists():
-    rows = list(csv.DictReader(log.open()))
+rows = list(csv.DictReader(log.open())) if log.exists() else []
+if rows:
     display(Markdown('| Run | Validation accuracy | Seconds | Status |\\n|---|---:|---:|---|\\n' +
         '\\n'.join(f"| {r['run']} | {float(r['validation_accuracy']):.4f} | {float(r['seconds']):.1f} | {r['status']} |" for r in rows)))
 else:
@@ -429,8 +436,8 @@ examples on paper. This notebook cannot perform the individual oral defense.
 
 The verified diagnostics support implementation correctness on the tested inputs.
 They do not establish training accuracy, runtime targets or personal understanding.
-Until the personal variant is supplied and the measured experiments are completed,
-Parts B1-B4 remain incomplete as an assignment submission. Part A requires your
+The final test table states which thresholds are reached; a missed threshold
+remains a limitation of this solution. Part A requires your
 own handwritten scan. The Git requirement needs at least ten meaningful commits
 across four genuine days. Commits created today do not satisfy four days; timestamps
 have not been falsified. Private-repository creation was refused by the connected

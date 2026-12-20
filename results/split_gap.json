@@ -1,0 +1,5 @@
+{
+  "track_validation_accuracy": 0.8520833333333333,
+  "random_validation_accuracy": 0.9818181818181818,
+  "random_minus_track": 0.1297348484848485
+}

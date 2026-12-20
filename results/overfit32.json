@@ -1,0 +1,7 @@
+{
+  "accuracy": 1.0,
+  "epochs": 20,
+  "first_perfect_eval_epoch": 13,
+  "passed": true,
+  "bn_momentum": 1.0
+}

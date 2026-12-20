@@ -28,3 +28,17 @@ otherwise identical protocol dictionaries.
 The lock now excludes this evaluation-only switch. Changing the variant or training
 hyperparameters still changes the lock; authorising the final test no longer does.
 The before/after regression output records both failures becoming passes.
+
+## Single-batch overfit diagnostic retained initial BatchNorm statistics
+
+In the real variant-3084 run, training-mode accuracy reached 100%, while the
+checkpoint's evaluation-mode accuracy was only 84.375% after 20 updates. The
+diagnostic used the ordinary BatchNorm momentum 0.1, mixing the tiny batch's
+statistics with initial running statistics. This confused an overfit check with
+running-statistic warm-up.
+
+For this 32-image-only diagnostic, momentum is now 1.0. Repeating the same seeded
+20-epoch experiment reaches 100% evaluation accuracy at epoch 13. Both runs are
+logged, and `overfit32_history.json`, `overfit32_calibrated_history.json` and the
+before/after JSON summaries preserve the actual measured evidence. The general
+BatchNorm implementation and normal training momentum remain unchanged.

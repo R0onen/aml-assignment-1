@@ -1,0 +1,14 @@
+{
+  "track": {
+    "training_images": 21360,
+    "validation_images": 5280,
+    "shared_tracks": 0,
+    "total_tracks": 888
+  },
+  "random": {
+    "training_images": 21360,
+    "validation_images": 5280,
+    "shared_tracks": 888,
+    "total_tracks": 888
+  }
+}

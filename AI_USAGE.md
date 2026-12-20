@@ -8,7 +8,7 @@ the student must decide with the instructor what can be retained, personally rew
 or adapt the work as required, and understand every line before submission.
 
 No handwritten Part A solution was generated. No test accuracy, training history,
-student-ID variant, instructor access, or multi-day Git activity has been invented.
+instructor access or multi-day Git activity has been invented.
 Git author metadata identifies the repository owner, while this file discloses the
 assistance. All commits use actual timestamps.
 
@@ -22,4 +22,9 @@ The user's request was:
 The request to falsify dates was declined. The requested four-day history cannot
 be satisfied honestly by commits all made during this session.
 
-Follow-up prompts, if any, should be appended verbatim before submission.
+## User clarification
+
+- Last four student-ID digits: `3084`.
+- Instructor GitHub username: `неизвестно` (unknown).
+
+Further prompts, if any, should be appended verbatim before submission.

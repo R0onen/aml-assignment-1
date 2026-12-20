@@ -1,0 +1,9 @@
+date_utc,run,seed,hyperparameters,validation_accuracy,seconds,status
+2026-12-22T09:01:28.157438+00:00,overfit32,3084,"{""augmentation"": false, ""batch_size"": 32, ""epochs"": 20, ""lr"": 0.03, ""optimiser"": ""adam"", ""parameters"": 456583, ""weight_decay"": 0}",0.84375,0.12900288200012255,completed
+2026-12-22T09:02:04.841481+00:00,mlp_track,3084,"{""augmentation"": false, ""batch_size"": 128, ""epochs"": 50, ""lr"": 0.001, ""optimiser"": ""adam"", ""parameters"": 456583, ""weight_decay"": 0.0001}",0.8520833333333333,36.56545504299993,completed
+2026-12-22T09:02:45.425715+00:00,mlp_random,3084,"{""augmentation"": false, ""batch_size"": 128, ""epochs"": 50, ""lr"": 0.001, ""optimiser"": ""adam"", ""parameters"": 456583, ""weight_decay"": 0.0001}",0.9818181818181818,40.463604741000154,completed
+2026-12-22T09:03:30.476152+00:00,overfit32_calibrated,3084,"{""augmentation"": false, ""batch_size"": 32, ""epochs"": 20, ""lr"": 0.03, ""optimiser"": ""adam"", ""parameters"": 456583, ""weight_decay"": 0}",1.0,4.980189038000162,completed
+2026-12-22T09:03:47.142938+00:00,moons_8,3084,"{""affine_max_error"": 8.881784197001252e-15, ""affine_points"": 50820, ""epochs"": 150, ""grid"": [400, 400], ""lr"": 0.01, ""widths"": [8]}",0.97,0.6853809959998216,completed
+2026-12-22T09:03:48.237791+00:00,moons_32,3084,"{""affine_max_error"": 8.881784197001252e-15, ""affine_points"": 25703, ""epochs"": 150, ""grid"": [400, 400], ""lr"": 0.01, ""widths"": [32]}",0.965,1.0893830719999187,completed
+2026-12-22T09:03:51.755378+00:00,moons_128,3084,"{""affine_max_error"": 1.0658141036401503e-14, ""affine_points"": 5234, ""epochs"": 150, ""grid"": [400, 400], ""lr"": 0.01, ""widths"": [128]}",0.965,3.511552844000107,completed
+2026-12-22T09:03:52.780798+00:00,moons_16_16,3084,"{""affine_max_error"": 1.4210854715202004e-14, ""affine_points"": 16613, ""epochs"": 150, ""grid"": [400, 400], ""lr"": 0.01, ""widths"": [16, 16]}",0.965,1.0167389799999,completed

@@ -1,0 +1,166 @@
+{
+  "moons_8": {
+    "counts": [
+      {
+        "epoch": 0,
+        "regions": 16
+      },
+      {
+        "epoch": 1,
+        "regions": 32
+      },
+      {
+        "epoch": 5,
+        "regions": 33
+      },
+      {
+        "epoch": 20,
+        "regions": 31
+      },
+      {
+        "epoch": 150,
+        "regions": 24
+      }
+    ],
+    "validation_accuracy": 0.97,
+    "affine_matrix": [
+      [
+        -6.018433597819164,
+        5.412404994014395
+      ],
+      [
+        3.1176799388635867,
+        -3.717560332302534
+      ]
+    ],
+    "affine_offset": [
+      9.003977629024376,
+      -5.373821251819619
+    ],
+    "affine_points": 50820,
+    "affine_max_error": 8.881784197001252e-15
+  },
+  "moons_32": {
+    "counts": [
+      {
+        "epoch": 0,
+        "regions": 64
+      },
+      {
+        "epoch": 1,
+        "regions": 326
+      },
+      {
+        "epoch": 5,
+        "regions": 405
+      },
+      {
+        "epoch": 20,
+        "regions": 370
+      },
+      {
+        "epoch": 150,
+        "regions": 334
+      }
+    ],
+    "validation_accuracy": 0.965,
+    "affine_matrix": [
+      [
+        -9.407979347938795,
+        6.6398254428620715
+      ],
+      [
+        1.2877255226063242,
+        -2.43245338973992
+      ]
+    ],
+    "affine_offset": [
+      12.487391265548192,
+      -9.035883617037499
+    ],
+    "affine_points": 25703,
+    "affine_max_error": 8.881784197001252e-15
+  },
+  "moons_128": {
+    "counts": [
+      {
+        "epoch": 0,
+        "regions": 256
+      },
+      {
+        "epoch": 1,
+        "regions": 1853
+      },
+      {
+        "epoch": 5,
+        "regions": 3434
+      },
+      {
+        "epoch": 20,
+        "regions": 4049
+      },
+      {
+        "epoch": 150,
+        "regions": 3894
+      }
+    ],
+    "validation_accuracy": 0.965,
+    "affine_matrix": [
+      [
+        -10.341086126647248,
+        7.457926983536437
+      ],
+      [
+        0.35874462235282034,
+        -1.868084386471295
+      ]
+    ],
+    "affine_offset": [
+      12.417766752790843,
+      -12.036494403401791
+    ],
+    "affine_points": 5234,
+    "affine_max_error": 1.0658141036401503e-14
+  },
+  "moons_16_16": {
+    "counts": [
+      {
+        "epoch": 0,
+        "regions": 54
+      },
+      {
+        "epoch": 1,
+        "regions": 333
+      },
+      {
+        "epoch": 5,
+        "regions": 329
+      },
+      {
+        "epoch": 20,
+        "regions": 402
+      },
+      {
+        "epoch": 150,
+        "regions": 385
+      }
+    ],
+    "validation_accuracy": 0.965,
+    "affine_matrix": [
+      [
+        -5.671695855261483,
+        10.390501338099762
+      ],
+      [
+        0.8923822243840127,
+        -1.2965165345745246
+      ]
+    ],
+    "affine_offset": [
+      7.136457576996434,
+      -10.207655478891548
+    ],
+    "affine_points": 16613,
+    "affine_max_error": 1.4210854715202004e-14
+  }
+}
