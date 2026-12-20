@@ -1,0 +1,2 @@
+PASS: one synthetic epoch through NumPy MLP, NumPy CNN with augmentation, and PyTorch CNN.
+Synthetic fixture seed 41; not an assignment experiment or GTSRB accuracy result.

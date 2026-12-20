@@ -11,3 +11,5 @@ nbconvert>=7
 ipykernel>=6
 reportlab>=4
 pypdf>=5
+beautifulsoup4>=4.12
+mistune>=3

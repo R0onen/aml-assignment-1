@@ -57,6 +57,22 @@ MPLCONFIGDIR="$PWD/tmp/matplotlib" XDG_CACHE_HOME="$PWD/tmp/cache" .venv/bin/pyt
 .venv/bin/python -m aml.checks
 ```
 
+To execute and export the notebook from the command line after editing its
+configuration cell:
+
+```sh
+.venv/bin/python tools/run_notebook.py
+.venv/bin/python tools/export_notebook.py
+```
+
+The exporter embeds DejaVu fonts from `/usr/share/fonts/truetype/dejavu` and
+uses ReportLab; no browser service or LaTeX installation is needed. To append
+your personally handwritten Part A scan:
+
+```sh
+.venv/bin/python tools/append_handwritten.py YOUR_SCAN.pdf
+```
+
 ## Models
 
 - B1: the required `FC(H)-BN-ReLU-Dropout-FC(H)-BN-ReLU-FC(43)`, with `H=100+10*d`.

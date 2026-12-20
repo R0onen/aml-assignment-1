@@ -1,0 +1,459 @@
+"""Build the deliverable notebook from readable, version-controlled sources."""
+from pathlib import Path
+import nbformat as nbf
+
+ROOT = Path(__file__).resolve().parents[1]
+cells = []
+
+
+def md(text):
+    cells.append(nbf.v4.new_markdown_cell(text.strip()))
+
+
+def code(text):
+    cells.append(nbf.v4.new_code_cell(text.strip()))
+
+
+md('''
+# Advanced Machine Learning
+## Take-home assignment 1
+
+**Yernur Kazhyakpar · AML52-EN · English reference draft**
+
+**Status: personal variant required.** This notebook includes an original AI-assisted
+implementation and executed numerical diagnostics. Variant-dependent experiments
+remain unrun until the last four student-ID digits are supplied. No accuracy threshold
+is claimed without a measured final test result.
+
+**Assistance and collaboration.** OpenAI Codex drafted the implementation, checks,
+workflow and text. Human discussions: not supplied by the student; complete this
+declaration before submission. Substantial AI drafting goes beyond the document's
+stated concept-lookup/debugging allowance. Review what may be retained with the
+instructor and personally adapt the work as required. The oral defense must be
+performed independently.
+
+This file includes all implementation modules. Run it in a writable directory with
+the dependencies in `requirements.txt` installed. The first cells write the modules;
+later cells run diagnostics and, once configured, the experiments.
+''')
+
+code('''
+from pathlib import Path
+import os, sys, json, csv, io, contextlib, platform
+for directory in ['aml', 'results', 'tmp/matplotlib', 'tmp/cache']:
+    Path(directory).mkdir(parents=True, exist_ok=True)
+os.environ['MPLCONFIGDIR'] = str(Path('tmp/matplotlib').resolve())
+os.environ['XDG_CACHE_HOME'] = str(Path('tmp/cache').resolve())
+''')
+
+md('''
+## Implementation
+
+The library has one `Param` type and explicit forward/backward methods. Images use
+NCHW layout. Fully connected layers use batch-first matrices. The NumPy modules
+do not use autograd. PyTorch is imported only for independent comparisons and B3.
+
+Convolution uses `im2col` and matrix multiplication. The inverse operation loops
+only over kernel offsets, accumulating all images and positions in one array
+operation per offset. There are no Python loops over pixels. Max pooling routes
+the upstream gradient to the selected maximum and sums overlapping contributions.
+''')
+
+for filename in ['aml/__init__.py', 'aml/nn.py', 'aml/data.py', 'aml/checks.py',
+                 'aml/train.py', 'aml/geometry.py', 'aml/report.py', 'aml/workflow.py']:
+    source = (ROOT / filename).read_text()
+    code(f'%%writefile {filename}\n{source}')
+
+md('''
+## Configuration and reproducibility
+
+Enter **your own** last four student-ID digits as a four-character string. Leading
+zeros matter. The seed is the integer represented by those digits, and the required
+hidden width is `H = 100 + 10*d`. An example variant is deliberately not substituted.
+
+`RUN_TRAINING` runs or resumes the fixed training recipe. `RUN_FINAL_TEST` remains
+false until validation-based selection is complete; then it authorises the one
+frozen evaluation. Changing this switch does not change the training protocol.
+All actual training runs write date, seed, hyperparameters, validation accuracy
+and elapsed time to CSV. Cached checkpoints avoid repeating completed runs.
+''')
+
+code('''
+STUDENT_DIGITS = None  # Replace with your last four student-ID digits as a string.
+RUN_TRAINING = True
+RUN_FINAL_TEST = False
+
+import numpy as np
+import matplotlib.pyplot as plt
+from IPython.display import display, Markdown
+from threadpoolctl import threadpool_limits
+from aml import nn
+from aml.data import variant, load_data, split_data, normalise
+from aml.checks import run_checks, torch_mlp_check
+from aml.report import style, plot_history, plot_geometry, imbalance_summary, confusion_figures
+from aml.workflow import execute
+threadpool_limits(2)
+style()
+%matplotlib inline
+
+V = variant(STUDENT_DIGITS) if STUDENT_DIGITS is not None else None
+config = dict(student_digits=STUDENT_DIGITS, mlp_epochs=50, cnn_epochs=40,
+              torch_epochs=80, geometry_epochs=150, run_final_test=RUN_FINAL_TEST)
+print('Variant:', V if V else 'BLOCKED - last four student-ID digits required')
+print('Python:', platform.python_version(), '| NumPy:', np.__version__)
+''')
+
+md('''
+## Part A - personal handwritten work
+
+The assignment explicitly rejects typed or AI-generated answers to Part A.
+No completed answer is supplied here. Personally solve A1-A3 on paper, round to
+four decimal places, scan the pages and append them to the exported PDF.
+
+Before submission, check that your pages include the computational graph,
+the full forward pass, all nine parameter gradients, the SGD update and loss check;
+the three requested derivations; and the activation-region drawing, affine maps
+and continuity checks for your own variant. A3 needs special care when a line lies
+on a boundary or passes through another intersection.
+''')
+
+md('''
+## B1 - numerical correctness before training
+
+Finite differences use float64 and centred perturbations. Each small test covers
+every input and parameter entry; the full-model check uses a reduced width with
+the required sequence of layers, stable cross-entropy and L2 regularisation.
+The dropout mask stays fixed. Training-mode BatchNorm uses the biased batch
+variance, while its running variance uses the unbiased estimate for compatibility
+with PyTorch. Evaluation uses only running statistics.
+
+The reported relative error is `abs(analytic-numeric)/(abs(analytic)+abs(numeric))`.
+When that denominator is at most `1e-7`, only absolute error is meaningful. All
+significant-gradient relative errors must stay below `1e-5`.
+''')
+
+code('''
+with contextlib.redirect_stdout(io.StringIO()) as captured:
+    checks = run_checks()
+Path('results/checks-console.txt').write_text(captured.getvalue())
+finite = checks['finite_differences']
+print('Checked derivative groups:', len(finite))
+print('Largest significant relative error:', max(r['relative'] for r in finite.values()))
+print('Largest convolution/PyTorch absolute error:', max(checks['torch_conv'].values()))
+print('Largest MLP/PyTorch absolute error:', max(checks['torch_mlp'].values()))
+fig, ax = plt.subplots(figsize=(10, 4), layout='constrained')
+names = list(finite)
+ax.bar(range(len(names)), [max(finite[n]['relative'], 1e-16) for n in names], color='#286C82')
+ax.axhline(1e-5, color='#BB493D', linestyle='--', label='Required tolerance')
+ax.set(yscale='log', title='Finite-difference gradient checks', ylabel='Maximum relative error',
+       xlabel='Derivative group', xticks=range(len(names)), xticklabels=names)
+plt.setp(ax.get_xticklabels(), rotation=75, ha='right', fontsize=7)
+ax.legend()
+fig.savefig('results/gradient_checks.png')
+plt.show()
+''')
+
+md('''
+**Why some gradients vanish.** The bias of either FC layer immediately preceding
+training-mode BatchNorm disappears when its batch mean is subtracted. Changing
+this shared bias cannot change the normalised activations, so its data-loss
+gradient is zero analytically. Floating-point evaluation can leave residuals
+around machine precision. Biases are excluded from L2, so this implementation
+does not add a regularisation gradient to them. In evaluation mode, fixed running
+statistics change this argument. ReLU can additionally block inactive paths.
+
+**Optimisation.** SGD stores momentum; Adam stores both moments and applies bias
+correction at every step. Training uses a cosine learning-rate schedule with a
+small positive floor. Gradients accumulate until `zero_grad()` is called.
+
+**The 32-image test.** The workflow disables dropout, raises the learning rate,
+and trains only 32 training images for at most 20 epochs. Reaching 100% checks
+the combined data/loss/backpropagation/update path. It says nothing about
+generalisation. Its actual pass/fail result is printed after training.
+''')
+
+md('''
+## GTSRB - the validation unit is a physical sign
+
+Images are loaded with torchvision's official GTSRB train split and resized to
+32 x 32 RGB. A track key combines the class directory with the filename prefix;
+track numbers alone repeat between classes. Track splitting uses
+`numpy.random.default_rng(s)` separately within each class. There is no shared
+track between training and validation.
+
+For a fair leakage comparison, the random split has the same per-class image
+counts as the track split. Both MLP runs use identical initialisation and training
+hyperparameters. Their measured validation difference is reported after training;
+an optimistic random-split score is a hypothesis, not a fabricated measurement.
+The test split is not loaded in these cells.
+''')
+
+code('''
+images, labels, tracks = load_data('train')
+print('Training image shape:', images.shape)
+print('Classes:', len(np.unique(labels)), '| Physical-sign tracks:', len(np.unique(tracks)))
+counts = np.bincount(labels, minlength=43)
+print('Training class-count range:', int(counts.min()), 'to', int(counts.max()))
+fig, ax = plt.subplots(figsize=(10, 3.4), layout='constrained')
+ax.bar(np.arange(43), counts, color='#286C82')
+ax.set(title='GTSRB training class frequencies', xlabel='Class ID', ylabel='Images')
+fig.savefig('results/class_frequencies.png')
+plt.show()
+if V:
+    ti, vi, split_info = split_data(labels, tracks, V['s'])
+    rt, rv, random_info = split_data(labels, tracks, V['s'], track_safe=False)
+    print('Track split:', split_info)
+    print('Matched random split:', random_info)
+else:
+    print('Personal split and leakage experiment: BLOCKED - student-ID digits required.')
+''')
+
+md('''
+## B2 and B3 - small models and independent cross-checks
+
+**NumPy CNN:** 12 filters of size 5, pooling, 24 filters of size 3, pooling,
+then a 128-unit dense layer and 43 logits. Augmentation uses small translations
+and exposure changes in NumPy; directional signs are never flipped.
+
+**PyTorch CNN:** three double-convolution blocks with widths 16, 32 and 64,
+each followed by pooling, then 128 dense units and 43 logits. It uses randomly
+initialised weights, BatchNorm, modest affine augmentation and no pretrained
+features. The unweighted and inverse-frequency-weighted runs share the same
+architecture, seed and training budget. Only validation accuracy selects the
+final model.
+
+Convolution outputs and input/weight/bias gradients are checked independently
+against `torch.nn.functional.conv2d`, including stride and padding. The complete
+B1 MLP is also rebuilt in PyTorch; weights are copied, both use float64 and
+training-mode BatchNorm, and both multiply by exactly the same dropout mask.
+The diagnostic above uses small dimensions. The cell below additionally checks
+the actual 3072-input, H-hidden, 43-output shape once your variant is known.
+''')
+
+code('''
+fixture_mlp = nn.mlp(100, 41)  # Architecture-size illustration only, not a personal experiment.
+fixture_cnn = nn.cnn(41)
+from aml.train import torch_model
+print('NumPy CNN parameters:', sum(p.value.size for p in fixture_cnn.parameters()))
+print('PyTorch CNN parameters:', sum(p.numel() for p in torch_model().parameters()))
+del fixture_mlp, fixture_cnn
+if V:
+    full_check = torch_mlp_check(V['s'], hidden=V['H'], inputs=3072, classes=43)
+    print('Actual-width MLP largest absolute difference:', max(full_check.values()))
+else:
+    print('Actual-variant MLP comparison: BLOCKED - student-ID digits required.')
+''')
+
+md('''
+## Execute the fixed experiments
+
+This is the expensive cell. No training run is silently shortened. The full recipe
+uses the epoch counts shown in the configuration, checkpoints the best validation
+model, logs every new run and measures every NumPy CNN epoch, including validation.
+The under-three-minute requirement is assessed from actual epoch times on the
+execution host and still needs verification on the student's laptop.
+
+The target test accuracies are 82% for the NumPy MLP, 90% for the NumPy CNN, and
+98.85% for the PyTorch model. A training recipe alone is not evidence that these
+targets have been reached.
+''')
+
+code('''
+if V and RUN_TRAINING:
+    with Path('results/workflow-console.txt').open('a') as stream, contextlib.redirect_stdout(stream):
+        run_status = execute(config)
+    print(run_status)
+elif not V:
+    print('Training and geometry: BLOCKED - correct student-ID variant required.')
+else:
+    print('Training disabled; only existing measured outputs will be displayed.')
+''')
+
+code('''
+for filename in ['overfit32.json', 'split_gap.json', 'cnn_timing.json']:
+    path = Path('results') / filename
+    print(filename, json.loads(path.read_text()) if path.exists() else 'NOT RUN')
+for name in ['mlp_track', 'mlp_random', 'numpy_cnn', 'torch_unweighted', 'torch_weighted']:
+    if Path(f'results/{name}_history.json').exists():
+        plot_history(name)
+        plt.show()
+    else:
+        print(name + ': no measured learning curves yet')
+''')
+
+md('''
+## B3 - class imbalance and mistakes
+
+The five rarest classes are identified from training counts. The five weakest
+classes are identified from the unweighted model's track-validation recall and
+kept fixed for the weighted comparison. Reported balanced accuracy averages
+per-class recall. This prevents frequent classes from hiding poor minority recall.
+
+Rarity and difficulty are different properties. Frequency affects the evidence
+available during training. Similar pictograms, tiny numbers, blur, exposure and
+viewpoint can make even a frequent class difficult. The measured rare/weak overlap
+is printed rather than assumed. Inverse-frequency weighting can improve rare-class
+recall while reducing total accuracy, so both metrics are retained.
+''')
+
+code('''
+if Path('results/imbalance.json').exists():
+    print(json.dumps(json.loads(Path('results/imbalance.json').read_text()), indent=2))
+    from IPython.display import Image as NotebookImage
+    display(NotebookImage(filename='results/imbalance.png'))
+else:
+    print('Imbalance ablation: NOT RUN. No before/after recall claim is made.')
+
+if Path('results/final_test.json').exists():
+    final = json.loads(Path('results/final_test.json').read_text())
+    targets_by_model = dict(mlp=0.82, numpy_cnn=0.90, torch_best=0.9885)
+    for name, measurement in final['models'].items():
+        threshold = targets_by_model[name]
+        print(name, measurement, '| target:', threshold,
+              '| reached:', measurement['accuracy'] >= threshold)
+    test_images, test_labels, _ = load_data('test')
+    with np.load('results/torch_best_test_predictions.npz') as output:
+        figures, pairs = confusion_figures(test_images, test_labels, output['predictions'])
+    for figure in figures:
+        display(figure)
+        plt.close(figure)
+    print(json.dumps(pairs, indent=2))
+else:
+    print('Final test: NOT RUN. Accuracy targets and actual confusion pairs remain unverified.')
+''')
+
+md('''
+**Error interpretation to complete from the actual images.** For each of the two
+most frequent directed confusions, inspect the ten displayed errors and name
+the shared visual feature and any visible acquisition problem. If fewer than
+ten errors exist for a pair, all available examples are shown and the shortfall
+is explicit; images are never duplicated to inflate the count. No specific pair
+or visual cause is asserted before the experiment is run.
+''')
+
+md('''
+## B4 - geometry of ReLU networks
+
+The workflow trains the four requested make_moons models: widths 8, 32 and 128,
+and two hidden layers of width 16. Data use 1000 samples, noise 0.2 and seed s.
+Activation patterns are counted on a fixed 400 x 400 grid at epochs 0, 1, 5, 20
+and the final epoch. Patterns are packed into bits without collisions.
+
+For a chosen sampled region, substitute each active ReLU by the identity and
+each inactive ReLU by zero. Propagating those fixed masks through the weight
+matrices yields `output = x @ A + b`. The implementation verifies that equation
+against **all** grid points in the most populated sampled region.
+
+**Interpretation.** Wider layers provide more potential switching boundaries;
+depth allows later boundaries to change across earlier regions. Training may
+create, remove or move sampled patterns, so observed counts need not grow
+monotonically. Grid counts are lower bounds within the displayed domain, not
+exact global counts. Different patterns can also yield identical affine maps.
+Universal approximation concerns representational capacity under suitable
+width assumptions; these finite experiments do not prove it, and more regions
+do not automatically mean better validation accuracy.
+''')
+
+code('''
+if Path('results/geometry.json').exists():
+    geometry = json.loads(Path('results/geometry.json').read_text())
+    for name, measurement in geometry.items():
+        print(name, measurement)
+    figures = plot_geometry()
+    plt.show()
+else:
+    print('Variant-specific moons training, region counts and affine-map verification: NOT RUN.')
+''')
+
+md('''
+## C - experiment log and debugging evidence
+
+Every training run writes a CSV row with the actual UTC timestamp, seed,
+hyperparameters, validation score, duration and status. Numerical diagnostics
+come from notebook cells and `results/checks.json`. An empty experiment table
+means no training has occurred; it is not populated with illustrative scores.
+
+Two genuine implementation mistakes were found during this AI-assisted drafting:
+
+1. Random and track splits initially had different per-class image counts. A
+   two-track synthetic example reserved 30 frames per class for track validation
+   but 12 for random validation. The random split now matches track counts.
+2. The protocol lock initially treated `run_final_test=False` versus `True` as a
+   training-configuration change and rejected otherwise unchanged final evaluation.
+   The lock now excludes that evaluation-only switch.
+
+The next cell reproduces the fixed regressions. Original failure traces are
+stored in `results/bugs_before.txt`, and passing traces in `results/bugs_after.txt`.
+These are workflow regressions, **not** a claim that the student personally made
+two bugs with the gradient-check/training evidence required by the assignment.
+Add your own qualifying debugging evidence before submission.
+''')
+
+code('''
+# Synthetic regression fixtures; these digits are not the student's variant.
+from aml.workflow import training_protocol
+fixture = dict(student_digits='0041', mlp_epochs=5, run_final_test=False)
+first = training_protocol(fixture)
+fixture['run_final_test'] = True
+assert first == training_protocol(fixture)
+fixture_labels = np.repeat([0, 1], 60)
+fixture_tracks = np.array([f'{label}/{i // 30}' for label in [0, 1] for i in range(60)])
+_, track_valid, _ = split_data(fixture_labels, fixture_tracks, 41)
+_, random_valid, _ = split_data(fixture_labels, fixture_tracks, 41, track_safe=False)
+assert np.array_equal(np.bincount(fixture_labels[track_valid]), np.bincount(fixture_labels[random_valid]))
+print('Protocol-switch regression: PASS')
+print('Matched validation class counts:', np.bincount(fixture_labels[track_valid]).tolist(), 'PASS')
+
+log = Path('results/experiments.csv')
+if log.exists():
+    rows = list(csv.DictReader(log.open()))
+    display(Markdown('| Run | Validation accuracy | Seconds | Status |\\n|---|---:|---:|---|\\n' +
+        '\\n'.join(f"| {r['run']} | {float(r['validation_accuracy']):.4f} | {float(r['seconds']):.1f} | {r['status']} |" for r in rows)))
+else:
+    print('Experiment log: no training runs yet.')
+''')
+
+md('''
+## D - oral defense preparation
+
+Practise explaining the shapes and cached values in every forward/backward method.
+Explain why BatchNorm's input derivative depends on the entire batch, why inverted
+dropout needs no rescaling at evaluation, and why overlapping convolution/pooling
+windows require accumulating gradients.
+
+For the live change, independently implement a requested new layer or loss feature,
+then apply the same finite-difference check. Be ready to derive new numerical
+examples on paper. This notebook cannot perform the individual oral defense.
+
+## Submission status
+
+The verified diagnostics support implementation correctness on the tested inputs.
+They do not establish training accuracy, runtime targets or personal understanding.
+Until the personal variant is supplied and the measured experiments are completed,
+Parts B1-B4 remain incomplete as an assignment submission. Part A requires your
+own handwritten scan. The Git requirement needs at least ten meaningful commits
+across four genuine days. Commits created today do not satisfy four days; timestamps
+have not been falsified. Private-repository creation was refused by the connected
+token, so instructor access is also pending.
+
+## Appendix - prompts and AI use
+''')
+
+md((ROOT / 'AI_USAGE.md').read_text())
+md('''
+## References
+
+- Assignment: Sunggat Aiymbay, *Advanced Machine Learning: Take-home assignment 1*,
+  AML52-EN, dated 13 December 2026. B1/B3 acknowledge adaptation from dlcourse.ai
+  under the MIT licence; this implementation was drafted independently here.
+- J. Stallkamp, M. Schlipsing, J. Salmen, and C. Igel, *Man vs. computer: Benchmarking
+  machine learning algorithms for traffic sign recognition*, Neural Networks 32 (2012).
+- NumPy, scikit-learn, Matplotlib, PyTorch and torchvision documentation for API
+  semantics. No pretrained model or copied solution code is used.
+''')
+
+notebook = nbf.v4.new_notebook(cells=cells)
+notebook.metadata = {'kernelspec': {'display_name': 'Python 3 (AML)', 'language': 'python', 'name': 'aml'},
+                     'language_info': {'name': 'python', 'version': '3.12.12'}}
+nbf.write(notebook, ROOT / 'assignment.ipynb')
+print('Wrote', ROOT / 'assignment.ipynb', 'with', len(cells), 'cells')
