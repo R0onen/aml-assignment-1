@@ -1,0 +1,79 @@
+test_final_test_switch_does_not_change_training_protocol (test_protocol.ProtocolTests.test_final_test_switch_does_not_change_training_protocol) ... mkdir -p failed for path /home/agent/.config/matplotlib: [Errno 30] Read-only file system: '/home/agent/.config/matplotlib'
+Matplotlib created a temporary cache directory at /tmp/matplotlib-oyw3vocn because there was an issue with the default path (/home/agent/.config/matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+Fontconfig error: No writable cache directories
+FAIL
+test_random_and_track_splits_have_identical_class_sizes (test_protocol.ProtocolTests.test_random_and_track_splits_have_identical_class_sizes) ... FAIL
+
+======================================================================
+FAIL: test_final_test_switch_does_not_change_training_protocol (test_protocol.ProtocolTests.test_final_test_switch_does_not_change_training_protocol)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/aml-assignment/tests/test_protocol.py", line 21, in test_final_test_switch_does_not_change_training_protocol
+    self.assertEqual(first, training_protocol(config))
+AssertionError: {'var[108 chars]0041', 'mlp_epochs': 5, 'run_final_test': False}, 'version': 1} != {'var[108 chars]0041', 'mlp_epochs': 5, 'run_final_test': True}, 'version': 1}
+- {'config': {'mlp_epochs': 5, 'run_final_test': False, 'student_digits': '0041'},
+?                                                ^^^^
+
++ {'config': {'mlp_epochs': 5, 'run_final_test': True, 'student_digits': '0041'},
+?                                                ^^^
+
+   'variant': {'H': 110,
+               'a': 0,
+               'b': 0,
+               'c': 4,
+               'd': 1,
+               'digits': '0041',
+               's': 41},
+   'version': 1}
+
+======================================================================
+FAIL: test_random_and_track_splits_have_identical_class_sizes (test_protocol.ProtocolTests.test_random_and_track_splits_have_identical_class_sizes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/aml-assignment/tests/test_protocol.py", line 14, in test_random_and_track_splits_have_identical_class_sizes
+    np.testing.assert_array_equal(np.bincount(labels[track_valid]), np.bincount(labels[random_valid]))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 1054, in assert_array_equal
+    assert_array_compare(operator.__eq__, actual, desired, err_msg=err_msg,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/numpy/testing/_private/utils.py", line 919, in assert_array_compare
+    raise AssertionError(msg)
+AssertionError: 
+Arrays are not equal
+
+Mismatched elements: 2 / 2 (100%)
+Max absolute difference among violations: 18
+Max relative difference among violations: 1.5
+ ACTUAL: array([30, 30])
+ DESIRED: array([12, 12])
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.194s
+
+FAILED (failures=2)

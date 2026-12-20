@@ -13,6 +13,10 @@ from .geometry import run_geometry
 from .report import imbalance_summary
 
 
+def training_protocol(config):
+    return {'variant': variant(config['student_digits']), 'config': config.copy(), 'version': 1}
+
+
 def cached_numpy(model, name, *args, **kwargs):
     if Path(f'results/{name}.npz').exists():
         return load_numpy_state(model, name), json.loads(Path(f'results/{name}_history.json').read_text())
@@ -32,7 +36,7 @@ def execute(config):
     v = variant(config['student_digits'])
     threadpool_limits(2)
     Path('results').mkdir(exist_ok=True)
-    protocol = {'variant': v, 'config': config, 'version': 1}
+    protocol = training_protocol(config)
     lock = Path('results/protocol.json')
     if lock.exists() and json.loads(lock.read_text()) != protocol:
         raise ValueError('Existing experiments use different settings. Archive results before changing the protocol.')
