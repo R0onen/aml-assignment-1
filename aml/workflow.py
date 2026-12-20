@@ -14,7 +14,8 @@ from .report import imbalance_summary
 
 
 def training_protocol(config):
-    return {'variant': variant(config['student_digits']), 'config': config.copy(), 'version': 1}
+    settings = {key: value for key, value in config.items() if key != 'run_final_test'}
+    return {'variant': variant(config['student_digits']), 'config': settings, 'version': 1}
 
 
 def cached_numpy(model, name, *args, **kwargs):

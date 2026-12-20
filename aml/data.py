@@ -36,6 +36,10 @@ def load_data(split='train', root='data'):
 def split_data(labels, tracks, seed, track_safe=True, fraction=0.2):
     rng = np.random.default_rng(seed)
     train, valid = [], []
+    if not track_safe:
+        # Match the class sizes of the track split, isolating leakage from data size.
+        _, reference_valid, _ = split_data(labels, tracks, seed, True, fraction)
+        validation_counts = {label: int(np.sum(labels[reference_valid] == label)) for label in np.unique(labels)}
     for label in np.unique(labels):
         indices = np.flatnonzero(labels == label)
         if track_safe:
@@ -45,7 +49,7 @@ def split_data(labels, tracks, seed, track_safe=True, fraction=0.2):
             is_valid = np.isin(tracks[indices], shuffled[:count])
         else:
             is_valid = np.zeros(len(indices), dtype=bool)
-            is_valid[rng.permutation(len(indices))[:round(fraction * len(indices))]] = True
+            is_valid[rng.permutation(len(indices))[:validation_counts[label]]] = True
         train.extend(indices[~is_valid])
         valid.extend(indices[is_valid])
     train, valid = np.asarray(train), np.asarray(valid)
