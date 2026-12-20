@@ -1,8 +1,8 @@
 {
-  "student_digits": null,
+  "student_digits": "3084",
   "mlp_epochs": 50,
   "cnn_epochs": 40,
   "torch_epochs": 80,
   "geometry_epochs": 150,
-  "run_final_test": false
+  "run_final_test": true
 }

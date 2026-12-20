@@ -57,7 +57,11 @@ def execute(config):
     common = dict(seed=seed, batch_size=128)
     # One fixed 32-image diagnostic, drawn only from the training portion.
     subset = np.random.default_rng(seed).choice(train, size=32, replace=False)
-    model, history = cached_numpy(nn.mlp(v['H'], seed, dropout=0), 'overfit32',
+    overfit_model = nn.mlp(v['H'], seed, dropout=0)
+    for layer in overfit_model.layers:
+        if isinstance(layer, nn.BatchNorm1d):
+            layer.momentum = 1.0  # A single tiny batch must not retain initial running statistics.
+    model, history = cached_numpy(overfit_model, 'overfit32_calibrated',
                                    flat[subset], labels[subset], flat[subset], labels[subset],
                                    seed=seed, epochs=20, batch_size=32, lr=0.03, weight_decay=0)
     overfit_accuracy = float(np.mean(numpy_predict(model, flat[subset]).argmax(1) == labels[subset]))
