@@ -15,5 +15,6 @@
     "torch_epochs": 80,
     "geometry_epochs": 150
   },
-  "version": 1
+  "version": 2,
+  "selection_policy": "Track validation: baseline or affine-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations."
 }

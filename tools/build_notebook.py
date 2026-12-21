@@ -221,7 +221,10 @@ each followed by pooling, then 128 dense units and 43 logits. It uses randomly
 initialised weights, BatchNorm, modest affine augmentation and no pretrained
 features. The unweighted and inverse-frequency-weighted runs share the same
 architecture, seed and training budget. Only validation accuracy selects the
-final model.
+final model. Before opening the test set, validation additionally compares
+probability averaging of the two already-required runs, and fixed one-pixel
+translations (centre, left, right, up and down). A simpler strategy wins ties.
+No larger backbone or pretrained model is introduced.
 
 Convolution outputs and input/weight/bias gradients are checked independently
 against `torch.nn.functional.conv2d`, including stride and padding. The complete
@@ -273,7 +276,7 @@ code('''
 for filename in ['overfit32_before_fix.json', 'overfit32.json', 'split_gap.json', 'cnn_timing.json']:
     path = Path('results') / filename
     print(filename, json.loads(path.read_text()) if path.exists() else 'NOT RUN')
-for name in ['mlp_track', 'mlp_random', 'numpy_cnn', 'torch_unweighted', 'torch_weighted']:
+for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'torch_unweighted', 'torch_weighted']:
     if Path(f'results/{name}_history.json').exists():
         plot_history(name)
         plt.show()
@@ -303,6 +306,9 @@ if Path('results/imbalance.json').exists():
     display(NotebookImage(filename='results/imbalance.png'))
 else:
     print('Imbalance ablation: NOT RUN. No before/after recall claim is made.')
+
+if Path('results/selection.json').exists():
+    print('Pre-test validation selection:', json.loads(Path('results/selection.json').read_text()))
 
 if Path('results/final_test.json').exists():
     final = json.loads(Path('results/final_test.json').read_text())

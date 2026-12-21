@@ -45,7 +45,7 @@ def fit_numpy(model, x, y, xv, yv, seed, name, epochs=30, batch_size=128,
             opt.lr = nn.cosine_lr(lr, epoch, epochs)
             total_loss, correct = 0., 0
             for indices in np.array_split(rng.permutation(len(x)), max(1, (len(x) + batch_size - 1) // batch_size)):
-                batch = augment(x[indices], rng) if augmentation else x[indices]
+                batch = augment(x[indices], rng, affine=augmentation == 'affine') if augmentation else x[indices]
                 model.zero_grad()
                 logits = model.forward(batch)
                 loss, g = nn.softmax_with_cross_entropy(logits, y[indices])
@@ -109,6 +109,25 @@ def torch_predict(model, x, batch_size=256):
     with torch.no_grad():
         return np.concatenate([model(torch.from_numpy(x[i:i + batch_size]).to(device)).cpu().numpy()
                                for i in range(0, len(x), batch_size)])
+
+
+class TorchPredictor:
+    """Average class probabilities; optionally use five fixed one-pixel translations."""
+    def __init__(self, models, tta=False):
+        self.models, self.tta = models, tta
+
+    def predict(self, x):
+        shifts = [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)] if self.tta else [(0, 0)]
+        total = np.zeros((len(x), 43), dtype=np.float64)
+        for dy, dx in shifts:
+            # Edge padding, rather than wrapping pixels from the other image edge.
+            padded = np.pad(x, ((0, 0), (0, 0), (1, 1), (1, 1)), mode='edge')
+            view = padded[:, :, 1 + dy:33 + dy, 1 + dx:33 + dx].copy()
+            for model in self.models:
+                logits = torch_predict(model, view)
+                exp = np.exp(logits - logits.max(axis=1, keepdims=True))
+                total += exp / exp.sum(axis=1, keepdims=True)
+        return np.log(np.maximum(total / (len(self.models) * len(shifts)), 1e-30))
 
 
 def fit_torch(x, y, xv, yv, seed, name, epochs=60, weighted=False, lr=0.001, batch_size=128):
@@ -182,7 +201,12 @@ def final_test(models, test_images, targets, protocol):
     result = {'protocol': protocol, 'date_utc': datetime.now(timezone.utc).isoformat(), 'models': {}}
     x = normalise(test_images)
     for name, model in models.items():
-        logits = numpy_predict(model, x.reshape(len(x), -1) if name == 'mlp' else x) if isinstance(model, nn.Sequential) else torch_predict(model, x)
+        if isinstance(model, nn.Sequential):
+            logits = numpy_predict(model, x.reshape(len(x), -1) if name == 'mlp' else x)
+        elif isinstance(model, TorchPredictor):
+            logits = model.predict(x)
+        else:
+            logits = torch_predict(model, x)
         prediction = logits.argmax(axis=1)
         np.savez_compressed(f'results/{name}_test_predictions.npz', predictions=prediction, targets=targets)
         result['models'][name] = {'accuracy': float(np.mean(prediction == targets)),

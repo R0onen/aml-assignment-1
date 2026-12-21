@@ -1,0 +1,19 @@
+{
+  "variant": {
+    "digits": "3084",
+    "a": 3,
+    "b": 0,
+    "c": 8,
+    "d": 4,
+    "s": 3084,
+    "H": 140
+  },
+  "config": {
+    "student_digits": "3084",
+    "mlp_epochs": 50,
+    "cnn_epochs": 40,
+    "torch_epochs": 80,
+    "geometry_epochs": 150
+  },
+  "version": 1
+}

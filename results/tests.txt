@@ -5,6 +5,6 @@ test_final_test_switch_does_not_change_training_protocol (test_protocol.Protocol
 test_random_and_track_splits_have_identical_class_sizes (test_protocol.ProtocolTests.test_random_and_track_splits_have_identical_class_sizes) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 1.597s
+Ran 5 tests in 4.529s
 
 OK

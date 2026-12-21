@@ -8,14 +8,16 @@ from threadpoolctl import threadpool_limits
 from . import nn
 from .checks import run_checks, torch_mlp_check
 from .data import variant, load_data, split_data, normalise
-from .train import fit_numpy, load_numpy_state, fit_torch, torch_model, torch_predict, numpy_predict, final_test
+from .train import (fit_numpy, load_numpy_state, fit_torch, torch_model, torch_predict,
+                    numpy_predict, final_test, TorchPredictor, log_run)
 from .geometry import run_geometry
 from .report import imbalance_summary
 
 
 def training_protocol(config):
     settings = {key: value for key, value in config.items() if key != 'run_final_test'}
-    return {'variant': variant(config['student_digits']), 'config': settings, 'version': 1}
+    return {'variant': variant(config['student_digits']), 'config': settings, 'version': 2,
+            'selection_policy': 'Track validation: baseline or affine-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
 
 
 def cached_numpy(model, name, *args, **kwargs):
@@ -78,9 +80,21 @@ def execute(config):
     Path('results/split_gap.json').write_text(json.dumps(gap, indent=2))
     cnn, cnn_history = cached_numpy(nn.cnn(seed), 'numpy_cnn', x[train], labels[train], x[valid], labels[valid],
                     epochs=config['cnn_epochs'], augmentation=True, **common)
-    timing = {'cpu_epoch_seconds': [r['seconds'] for r in cnn_history],
-              'maximum_seconds': max(r['seconds'] for r in cnn_history),
-              'under_180_seconds': max(r['seconds'] for r in cnn_history) < 180,
+    # Same small architecture; improve invariance using NumPy-only affine sampling.
+    refined, refined_history = cached_numpy(load_numpy_state(nn.cnn(seed), 'numpy_cnn'), 'numpy_cnn_affine',
+                    x[train], labels[train], x[valid], labels[valid], epochs=20, lr=0.0002,
+                    augmentation='affine', **common)
+    base_score = max(r['val_accuracy'] for r in cnn_history)
+    refined_score = max(r['val_accuracy'] for r in refined_history)
+    cnn_selection = 'numpy_cnn_affine' if refined_score > base_score else 'numpy_cnn'
+    if refined_score > base_score:
+        cnn = refined
+    Path('results/numpy_selection.json').write_text(json.dumps({'model': cnn_selection,
+             'validation_scores': {'numpy_cnn': base_score, 'numpy_cnn_affine': refined_score}}, indent=2))
+    all_cnn_epochs = cnn_history + refined_history
+    timing = {'cpu_epoch_seconds': [r['seconds'] for r in all_cnn_epochs],
+              'maximum_seconds': max(r['seconds'] for r in all_cnn_epochs),
+              'under_180_seconds': max(r['seconds'] for r in all_cnn_epochs) < 180,
               'measurement': 'Training epoch plus validation, on this host; not a laptop certification.'}
     Path('results/cnn_timing.json').write_text(json.dumps(timing, indent=2))
     baseline, _ = cached_torch('torch_unweighted', x[train], labels[train], x[valid], labels[valid],
@@ -90,14 +104,27 @@ def execute(config):
     base_pred = torch_predict(baseline, x[valid]).argmax(1)
     weight_pred = torch_predict(weighted, x[valid]).argmax(1)
     imbalance_summary(labels[train], labels[valid], base_pred, weight_pred)
-    selected_name = 'torch_weighted' if np.mean(weight_pred == labels[valid]) > np.mean(base_pred == labels[valid]) else 'torch_unweighted'
-    Path('results/selection.json').write_text(json.dumps({'model': selected_name, 'criterion': 'track-validation accuracy'}, indent=2))
+    candidates = {'unweighted': TorchPredictor([baseline]), 'weighted': TorchPredictor([weighted]),
+                  'mean': TorchPredictor([baseline, weighted]),
+                  'unweighted_tta5': TorchPredictor([baseline], True),
+                  'weighted_tta5': TorchPredictor([weighted], True),
+                  'mean_tta5': TorchPredictor([baseline, weighted], True)}
+    scores = {}
+    for name, predictor in candidates.items():
+        start = time.perf_counter()
+        scores[name] = float(np.mean(predictor.predict(x[valid]).argmax(1) == labels[valid]))
+        log_run('inference_' + name, seed, {'stage': 'validation-only inference selection',
+                'models': len(predictor.models), 'tta5': predictor.tta}, scores[name], time.perf_counter() - start)
+    # Insertion order breaks ties in favour of the simpler strategy.
+    selected_name = max(scores, key=scores.get)
+    Path('results/selection.json').write_text(json.dumps({'model': selected_name,
+            'criterion': 'track-validation accuracy; simpler strategy wins ties', 'scores': scores}, indent=2))
     if not Path('results/geometry.json').exists():
         run_geometry(seed, config['geometry_epochs'])
     if config['run_final_test']:
         # No test image is loaded until all architecture and checkpoint choices are frozen.
         test_images, test_labels, _ = load_data('test')
-        selected = weighted if selected_name == 'torch_weighted' else baseline
+        selected = candidates[selected_name]
         final_test({'mlp': mlp, 'numpy_cnn': cnn, 'torch_best': selected}, test_images, test_labels, protocol)
     return {'status': 'completed', 'variant': v, 'selected_torch_model': selected_name}
 

@@ -64,13 +64,37 @@ def normalise(images):
     return images.astype(np.float32) / 127.5 - 1
 
 
-def augment(x, rng):
-    """Small translations + exposure changes; never flip a directional sign."""
+def affine_bilinear(x, rng):
+    """Vectorised inverse mapping and bilinear sampling, using only NumPy."""
+    n, _, h, w = x.shape
+    angle = rng.uniform(-15, 15, n).astype(x.dtype) * np.pi / 180
+    scale = rng.uniform(0.9, 1.1, n).astype(x.dtype)
+    c, s = (np.cos(angle) / scale)[:, None, None], (np.sin(angle) / scale)[:, None, None]
+    yy, xx = np.meshgrid(np.arange(h, dtype=x.dtype) - (h - 1) / 2,
+                         np.arange(w, dtype=x.dtype) - (w - 1) / 2, indexing='ij')
+    shift = rng.uniform(-2, 2, (n, 2)).astype(x.dtype)
+    sx = np.clip(c * xx + s * yy + (w - 1) / 2 + shift[:, 0, None, None], 0, w - 1)
+    sy = np.clip(-s * xx + c * yy + (h - 1) / 2 + shift[:, 1, None, None], 0, h - 1)
+    x0, y0 = np.floor(sx).astype(int), np.floor(sy).astype(int)
+    x1, y1 = np.minimum(x0 + 1, w - 1), np.minimum(y0 + 1, h - 1)
+    wx, wy = (sx - x0).astype(x.dtype), (sy - y0).astype(x.dtype)
+
+    def sample(rows, cols):
+        return x[np.arange(n)[:, None, None], :, rows, cols].transpose(0, 3, 1, 2)
+
+    wx, wy = wx[:, None], wy[:, None]
+    return ((1 - wx) * (1 - wy) * sample(y0, x0) + wx * (1 - wy) * sample(y0, x1)
+            + (1 - wx) * wy * sample(y1, x0) + wx * wy * sample(y1, x1))
+
+
+def augment(x, rng, affine=False):
+    """Small geometric/exposure changes; never flip a directional sign."""
     n, _, h, w = x.shape
     shifts = rng.integers(-2, 3, size=(n, 2))
     rows = np.clip(np.arange(h)[None, :] + shifts[:, :1], 0, h - 1)
     cols = np.clip(np.arange(w)[None, :] + shifts[:, 1:], 0, w - 1)
-    out = x[np.arange(n)[:, None, None], :, rows[:, :, None], cols[:, None, :]].transpose(0, 3, 1, 2)
+    out = (affine_bilinear(x, rng) if affine else
+           x[np.arange(n)[:, None, None], :, rows[:, :, None], cols[:, None, :]].transpose(0, 3, 1, 2))
     gain = rng.uniform(0.8, 1.2, size=(n, 1, 1, 1)).astype(x.dtype)
     offset = rng.uniform(-0.1, 0.1, size=(n, 1, 1, 1)).astype(x.dtype)
     return np.clip(out * gain + offset, -1, 1)
