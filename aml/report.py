@@ -37,7 +37,8 @@ def plot_history(name):
     return fig
 
 
-def imbalance_summary(train_labels, validation_labels, baseline_prediction, weighted_prediction):
+def imbalance_summary(train_labels, validation_labels, baseline_prediction, weighted_prediction,
+                      split='track validation', suffix=''):
     classes = np.arange(43)
     counts = np.bincount(train_labels, minlength=43)
     rare = np.argsort(counts, kind='stable')[:5]
@@ -50,12 +51,12 @@ def imbalance_summary(train_labels, validation_labels, baseline_prediction, weig
                      'balanced_accuracy': float(balanced_accuracy_score(validation_labels, prediction)),
                      'rare_classes': rare.tolist(), 'rare_class_recall': recall[rare].tolist(),
                      'weakest_classes': weakest.tolist(), 'weakest_class_recall': recall[weakest].tolist()})
-    result = {'evaluation_split': 'track validation', 'models': rows,
+    result = {'evaluation_split': split, 'models': rows,
               'rare_weak_overlap': sorted(set(rare.tolist()) & set(weakest.tolist())),
               'conclusion': 'Rarity measures frequency; low recall also depends on visual similarity, blur, '
                             'lighting and viewpoint. The weakest set is fixed from the unweighted model '
                             'so that the comparison does not change its target after reweighting.'}
-    Path('results/imbalance.json').write_text(json.dumps(result, indent=2))
+    Path(f'results/imbalance{suffix}.json').write_text(json.dumps(result, indent=2))
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.5), layout='constrained')
     for ax, ids, key, title in [(axes[0], rare, 'rare_class_recall', 'Five rarest classes'),
                                 (axes[1], weakest, 'weakest_class_recall', 'Five weakest baseline classes')]:
@@ -64,7 +65,7 @@ def imbalance_summary(train_labels, validation_labels, baseline_prediction, weig
             ax.bar(positions + (j - 0.5) * 0.36, row[key], width=0.36, label=row['model'])
         ax.set(xticks=positions, xticklabels=ids, ylim=(0, 1.05), xlabel='Class ID', ylabel='Recall', title=title)
         ax.legend()
-    fig.savefig('results/imbalance.png')
+    fig.savefig(f'results/imbalance{suffix}.png')
     return result, fig
 
 

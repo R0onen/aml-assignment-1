@@ -98,7 +98,7 @@ style()
 
 V = variant(STUDENT_DIGITS) if STUDENT_DIGITS is not None else None
 config = dict(student_digits=STUDENT_DIGITS, mlp_epochs=50, cnn_epochs=40,
-              torch_epochs=80, geometry_epochs=150, cnn_refine_epochs=20, run_final_test=RUN_FINAL_TEST)
+              torch_epochs=80, geometry_epochs=150, cnn_refine_epochs=20, cnn_balance_epochs=20, run_final_test=RUN_FINAL_TEST)
 print('Variant:', V if V else 'BLOCKED - last four student-ID digits required')
 print('Python:', platform.python_version(), '| NumPy:', np.__version__)
 if Path('results/environment.json').exists():
@@ -219,7 +219,9 @@ md('''
 then a 128-unit dense layer and 43 logits. Augmentation uses small translations
 and exposure changes in NumPy; a subsequent 20-epoch low-rate refinement adds
 NumPy-only bilinear rotations and scaling. Validation chooses between the two
-checkpoints. Directional signs are never flipped.
+checkpoints. A further 20-epoch candidate uses inverse-frequency sampling to
+address the weak rare classes observed on track validation. Only validation
+selects the final checkpoint. Directional signs are never flipped.
 
 **PyTorch CNN:** three double-convolution blocks with widths 16, 32 and 64,
 each followed by pooling, then 128 dense units and 43 logits. It uses randomly
@@ -281,7 +283,7 @@ code('''
 for filename in ['overfit32_before_fix.json', 'overfit32.json', 'split_gap.json', 'cnn_timing.json']:
     path = Path('results') / filename
     print(filename, json.loads(path.read_text()) if path.exists() else 'NOT RUN')
-for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'numpy_cnn_affine', 'torch_unweighted', 'torch_weighted']:
+for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'numpy_cnn_affine', 'numpy_cnn_balanced', 'torch_unweighted', 'torch_weighted']:
     if Path(f'results/{name}_history.json').exists():
         plot_history(name)
         plt.show()
@@ -321,10 +323,21 @@ if Path('results/final_test.json').exists():
     final = json.loads(Path('results/final_test.json').read_text())
     targets_by_model = dict(mlp=0.82, numpy_cnn=0.90, torch_best=0.9885)
     for name, measurement in final['models'].items():
-        threshold = targets_by_model[name]
+        threshold = targets_by_model.get(name, 0.9885)
         print(name, measurement, '| target:', threshold,
               '| reached:', measurement['accuracy'] >= threshold)
     test_images, test_labels, _ = load_data('test')
+    if Path('results/torch_unweighted_test_predictions.npz').exists():
+        with np.load('results/torch_unweighted_test_predictions.npz') as baseline_output:
+            baseline_test_prediction = baseline_output['predictions']
+        with np.load('results/torch_weighted_test_predictions.npz') as weighted_output:
+            weighted_test_prediction = weighted_output['predictions']
+        train_indices, _, _ = split_data(labels, tracks, V['s'])
+        test_ablation, test_ablation_figure = imbalance_summary(labels[train_indices], test_labels,
+            baseline_test_prediction, weighted_test_prediction, split='frozen final test', suffix='_test')
+        print('Final-test imbalance ablation:', json.dumps(test_ablation, indent=2))
+        display(test_ablation_figure)
+        plt.close(test_ablation_figure)
     with np.load('results/torch_best_test_predictions.npz') as output:
         figures, pairs = confusion_figures(test_images, test_labels, output['predictions'])
     for figure in figures:

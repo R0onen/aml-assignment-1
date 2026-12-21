@@ -31,20 +31,25 @@ def numpy_predict(model, x, batch_size=256):
 
 
 def fit_numpy(model, x, y, xv, yv, seed, name, epochs=30, batch_size=128,
-              lr=0.001, weight_decay=1e-4, augmentation=False, optimiser='adam'):
+              lr=0.001, weight_decay=1e-4, augmentation=False, optimiser='adam', balanced_sampling=False):
     rng = np.random.default_rng(seed)
     opt = (nn.Adam if optimiser == 'adam' else nn.SGD)(model.parameters(), lr=lr)
     history, best, best_state = [], -1, None
     start = time.perf_counter()
     settings = dict(epochs=epochs, batch_size=batch_size, lr=lr, weight_decay=weight_decay,
-                    augmentation=augmentation, optimiser=optimiser,
+                    augmentation=augmentation, optimiser=optimiser, balanced_sampling=balanced_sampling,
                     parameters=sum(p.value.size for p in model.parameters()))
     try:
+        if balanced_sampling:
+            sample_weights = 1 / np.bincount(y)[y].astype(float)
+            sample_weights /= sample_weights.sum()
         for epoch in range(epochs):
             before = time.perf_counter()
             opt.lr = nn.cosine_lr(lr, epoch, epochs)
             total_loss, correct = 0., 0
-            for indices in np.array_split(rng.permutation(len(x)), max(1, (len(x) + batch_size - 1) // batch_size)):
+            order = (rng.choice(len(x), size=len(x), replace=True, p=sample_weights)
+                     if balanced_sampling else rng.permutation(len(x)))
+            for indices in np.array_split(order, max(1, (len(x) + batch_size - 1) // batch_size)):
                 batch = augment(x[indices], rng, affine=augmentation == 'affine') if augmentation else x[indices]
                 model.zero_grad()
                 logits = model.forward(batch)

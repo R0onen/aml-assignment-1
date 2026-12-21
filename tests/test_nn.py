@@ -5,6 +5,19 @@ from aml import nn
 
 
 class OptimiserTests(unittest.TestCase):
+    def test_probability_averaging_and_translation_views(self):
+        from aml.train import TorchPredictor, torch_predict
+        torch.manual_seed(3084)
+        model = torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(3 * 32 * 32, 43))
+        constant = np.ones((2, 3, 32, 32), dtype=np.float32) * 0.2
+        direct = torch_predict(model, constant)
+        shifted = direct - direct.max(axis=1, keepdims=True)
+        expected = np.exp(shifted) / np.exp(shifted).sum(axis=1, keepdims=True)
+        np.testing.assert_allclose(np.exp(TorchPredictor([model]).predict(constant)), expected, atol=1e-7)
+        # Translating a constant image with edge padding must preserve every probability.
+        np.testing.assert_allclose(TorchPredictor([model], True).predict(constant),
+                                   TorchPredictor([model]).predict(constant), atol=1e-7)
+
     def test_affine_sampler_matches_torch_grid_sample(self):
         from aml.data import affine_bilinear
         seed = 3084

@@ -17,7 +17,7 @@ from .report import imbalance_summary
 def training_protocol(config):
     settings = {key: value for key, value in config.items() if key != 'run_final_test'}
     return {'variant': variant(config['student_digits']), 'config': settings, 'version': 2,
-            'selection_policy': 'Track validation: baseline or affine-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
+            'selection_policy': 'Track validation: baseline, affine-refined or balanced-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
 
 
 def cached_numpy(model, name, *args, **kwargs):
@@ -90,9 +90,16 @@ def execute(config):
     cnn_selection = 'numpy_cnn_affine' if refined_score > base_score else 'numpy_cnn'
     if refined_score > base_score:
         cnn = refined
+    balanced, balanced_history = cached_numpy(load_numpy_state(nn.cnn(seed), cnn_selection), 'numpy_cnn_balanced',
+                    x[train], labels[train], x[valid], labels[valid], epochs=config['cnn_balance_epochs'],
+                    lr=0.0002, augmentation='affine', balanced_sampling=True, **common)
+    balanced_score = max(r['val_accuracy'] for r in balanced_history)
+    if balanced_score > max(base_score, refined_score):
+        cnn, cnn_selection = balanced, 'numpy_cnn_balanced'
     Path('results/numpy_selection.json').write_text(json.dumps({'model': cnn_selection,
-             'validation_scores': {'numpy_cnn': base_score, 'numpy_cnn_affine': refined_score}}, indent=2))
-    all_cnn_epochs = cnn_history + refined_history
+             'validation_scores': {'numpy_cnn': base_score, 'numpy_cnn_affine': refined_score,
+                                   'numpy_cnn_balanced': balanced_score}}, indent=2))
+    all_cnn_epochs = cnn_history + refined_history + balanced_history
     timing = {'cpu_epoch_seconds': [r['seconds'] for r in all_cnn_epochs],
               'maximum_seconds': max(r['seconds'] for r in all_cnn_epochs),
               'under_180_seconds': max(r['seconds'] for r in all_cnn_epochs) < 180,
@@ -126,7 +133,8 @@ def execute(config):
         # No test image is loaded until all architecture and checkpoint choices are frozen.
         test_images, test_labels, _ = load_data('test')
         selected = candidates[selected_name]
-        final_test({'mlp': mlp, 'numpy_cnn': cnn, 'torch_best': selected}, test_images, test_labels, protocol)
+        final_test({'mlp': mlp, 'numpy_cnn': cnn, 'torch_best': selected,
+                    'torch_unweighted': baseline, 'torch_weighted': weighted}, test_images, test_labels, protocol)
     return {'status': 'completed', 'variant': v, 'selected_torch_model': selected_name}
 
 
