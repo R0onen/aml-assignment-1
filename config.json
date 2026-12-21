@@ -4,5 +4,6 @@
   "cnn_epochs": 40,
   "torch_epochs": 80,
   "geometry_epochs": 150,
-  "run_final_test": true
+  "run_final_test": true,
+  "cnn_refine_epochs": 20
 }

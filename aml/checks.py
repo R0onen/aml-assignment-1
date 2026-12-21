@@ -121,6 +121,7 @@ def run_checks(output='results/checks.json'):
     dense = nn.FullyConnected(4, 3, rng, dtype=np.float64)
     layer_check('FC', dense, rng.normal(size=(3, 4)), rng, records)
     layer_check('ReLU', nn.ReLU(), rng.normal(size=(4, 5)) + 0.13, rng, records)
+    layer_check('Flatten', nn.Flatten(), rng.normal(size=(2, 2, 2, 3)), rng, records)
     dropout = nn.Dropout(0.3, rng)
     dropout.fixed_mask = (rng.random((4, 5)) >= 0.3) / 0.7
     layer_check('Dropout', dropout, rng.normal(size=(4, 5)), rng, records)

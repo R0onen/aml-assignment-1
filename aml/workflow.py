@@ -82,7 +82,7 @@ def execute(config):
                     epochs=config['cnn_epochs'], augmentation=True, **common)
     # Same small architecture; improve invariance using NumPy-only affine sampling.
     refined, refined_history = cached_numpy(load_numpy_state(nn.cnn(seed), 'numpy_cnn'), 'numpy_cnn_affine',
-                    x[train], labels[train], x[valid], labels[valid], epochs=20, lr=0.0002,
+                    x[train], labels[train], x[valid], labels[valid], epochs=config['cnn_refine_epochs'], lr=0.0002,
                     augmentation='affine', **common)
     base_score = max(r['val_accuracy'] for r in cnn_history)
     refined_score = max(r['val_accuracy'] for r in refined_history)
