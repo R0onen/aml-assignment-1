@@ -90,11 +90,13 @@ def affine_bilinear(x, rng):
 def augment(x, rng, affine=False):
     """Small geometric/exposure changes; never flip a directional sign."""
     n, _, h, w = x.shape
-    shifts = rng.integers(-2, 3, size=(n, 2))
-    rows = np.clip(np.arange(h)[None, :] + shifts[:, :1], 0, h - 1)
-    cols = np.clip(np.arange(w)[None, :] + shifts[:, 1:], 0, w - 1)
-    out = (affine_bilinear(x, rng) if affine else
-           x[np.arange(n)[:, None, None], :, rows[:, :, None], cols[:, None, :]].transpose(0, 3, 1, 2))
+    if affine:
+        out = affine_bilinear(x, rng)
+    else:
+        shifts = rng.integers(-2, 3, size=(n, 2))
+        rows = np.clip(np.arange(h)[None, :] + shifts[:, :1], 0, h - 1)
+        cols = np.clip(np.arange(w)[None, :] + shifts[:, 1:], 0, w - 1)
+        out = x[np.arange(n)[:, None, None], :, rows[:, :, None], cols[:, None, :]].transpose(0, 3, 1, 2)
     gain = rng.uniform(0.8, 1.2, size=(n, 1, 1, 1)).astype(x.dtype)
     offset = rng.uniform(-0.1, 0.1, size=(n, 1, 1, 1)).astype(x.dtype)
     return np.clip(out * gain + offset, -1, 1)

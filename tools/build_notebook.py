@@ -145,7 +145,7 @@ print('Largest convolution/PyTorch absolute error:', max(checks['torch_conv'].va
 print('Largest MLP/PyTorch absolute error:', max(checks['torch_mlp'].values()))
 fig, ax = plt.subplots(figsize=(10, 4), layout='constrained')
 names = list(finite)
-ax.bar(range(len(names)), [max(finite[n]['relative'], 1e-16) for n in names], color='#286C82')
+ax.bar(range(len(names)), [max(finite[n]['relative'], 1e-16) for n in names], color='#286C82', label='Maximum relative error')
 ax.axhline(1e-5, color='#BB493D', linestyle='--', label='Required tolerance')
 ax.set(yscale='log', title='Finite-difference gradient checks', ylabel='Maximum relative error',
        xlabel='Derivative group', xticks=range(len(names)), xticklabels=names)
@@ -198,7 +198,8 @@ print('Classes:', len(np.unique(labels)), '| Physical-sign tracks:', len(np.uniq
 counts = np.bincount(labels, minlength=43)
 print('Training class-count range:', int(counts.min()), 'to', int(counts.max()))
 fig, ax = plt.subplots(figsize=(10, 3.4), layout='constrained')
-ax.bar(np.arange(43), counts, color='#286C82')
+ax.bar(np.arange(43), counts, color='#286C82', label='Training images')
+ax.legend()
 ax.set(title='GTSRB training class frequencies', xlabel='Class ID', ylabel='Images')
 fig.savefig('results/class_frequencies.png')
 plt.show()

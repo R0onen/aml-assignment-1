@@ -5,6 +5,27 @@ from aml import nn
 
 
 class OptimiserTests(unittest.TestCase):
+    def test_affine_sampler_matches_torch_grid_sample(self):
+        from aml.data import affine_bilinear
+        seed = 3084
+        x = np.random.default_rng(seed).normal(size=(3, 2, 8, 9)).astype(np.float32)
+        actual = affine_bilinear(x, np.random.default_rng(seed))
+        rng = np.random.default_rng(seed)
+        angle = rng.uniform(-15, 15, 3).astype(np.float32) * np.pi / 180
+        scale = rng.uniform(0.9, 1.1, 3).astype(np.float32)
+        shift = rng.uniform(-2, 2, (3, 2)).astype(np.float32)
+        matrices = np.zeros((3, 2, 3), np.float32)
+        # affine_grid works in normalised coordinates: account for rectangular aspect ratio.
+        matrices[:, 0, 0] = np.cos(angle) / scale
+        matrices[:, 0, 1] = np.sin(angle) / scale * 7 / 8
+        matrices[:, 1, 0] = -np.sin(angle) / scale * 8 / 7
+        matrices[:, 1, 1] = np.cos(angle) / scale
+        matrices[:, 0, 2] = shift[:, 0] * 2 / 8
+        matrices[:, 1, 2] = shift[:, 1] * 2 / 7
+        grid = torch.nn.functional.affine_grid(torch.tensor(matrices), x.shape, align_corners=True)
+        expected = torch.nn.functional.grid_sample(torch.tensor(x), grid, padding_mode='border', align_corners=True)
+        np.testing.assert_allclose(actual, expected.numpy(), atol=4e-6, rtol=4e-6)
+
     def test_optimisers_match_torch_over_multiple_steps(self):
         rng = np.random.default_rng(41)
         for cls, reference in [(nn.SGD, torch.optim.SGD), (nn.Adam, torch.optim.Adam)]:

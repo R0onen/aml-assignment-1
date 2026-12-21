@@ -68,7 +68,8 @@ def execute(config):
                                    seed=seed, epochs=20, batch_size=32, lr=0.03, weight_decay=0)
     overfit_accuracy = float(np.mean(numpy_predict(model, flat[subset]).argmax(1) == labels[subset]))
     Path('results/overfit32.json').write_text(json.dumps({'accuracy': overfit_accuracy,
-            'epochs': len(history), 'passed': overfit_accuracy == 1.0 and len(history) <= 20}, indent=2))
+            'epochs': len(history), 'first_perfect_eval_epoch': next((r['epoch'] for r in history if r['val_accuracy'] == 1.0), None),
+            'bn_momentum': 1.0, 'passed': overfit_accuracy == 1.0 and len(history) <= 20}, indent=2))
     mlp, track_history = cached_numpy(nn.mlp(v['H'], seed), 'mlp_track', flat[train], labels[train],
                                       flat[valid], labels[valid], epochs=config['mlp_epochs'], **common)
     random_model, random_history = cached_numpy(nn.mlp(v['H'], seed), 'mlp_random', flat[random_train],

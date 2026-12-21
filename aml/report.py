@@ -5,6 +5,18 @@ import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.metrics import confusion_matrix, recall_score, balanced_accuracy_score
 
+CLASS_NAMES = [
+    'Speed limit 20', 'Speed limit 30', 'Speed limit 50', 'Speed limit 60', 'Speed limit 70',
+    'Speed limit 80', 'End speed limit 80', 'Speed limit 100', 'Speed limit 120', 'No passing',
+    'No passing for heavy vehicles', 'Right of way at intersection', 'Priority road', 'Yield',
+    'Stop', 'No vehicles', 'Heavy vehicles prohibited', 'No entry', 'General caution',
+    'Dangerous curve left', 'Dangerous curve right', 'Double curve', 'Bumpy road',
+    'Slippery road', 'Road narrows right', 'Road work', 'Traffic signals', 'Pedestrians',
+    'Children crossing', 'Bicycles crossing', 'Ice or snow', 'Wild animals crossing',
+    'End restrictions', 'Turn right ahead', 'Turn left ahead', 'Ahead only', 'Straight or right',
+    'Straight or left', 'Keep right', 'Keep left', 'Roundabout', 'End no passing',
+    'End no passing for heavy vehicles']
+
 
 def style():
     plt.rcParams.update({'figure.dpi': 110, 'savefig.dpi': 160, 'font.size': 10,
@@ -74,7 +86,7 @@ def confusion_figures(images, targets, prediction):
         if not len(ids):
             continue
         fig, axes = plt.subplots(2, 5, figsize=(10, 4.7), layout='constrained')
-        fig.suptitle(f'True class {true}, predicted {guessed}: {len(ids)} errors')
+        fig.suptitle(f'{true}: {CLASS_NAMES[true]} → {guessed}: {CLASS_NAMES[guessed]}\n{len(ids)} errors')
         for i, ax in enumerate(axes.ravel()):
             ax.grid(False)
             ax.set_xticks([])
@@ -86,7 +98,8 @@ def confusion_figures(images, targets, prediction):
                 ax.text(0.5, 0.5, 'No additional error', ha='center', va='center', fontsize=8)
         fig.savefig(f'results/confusion_{true}_{guessed}.png')
         figures.append(fig)
-        pairs.append({'true': int(true), 'predicted': int(guessed), 'count': len(ids),
+        pairs.append({'true': int(true), 'predicted': int(guessed), 'true_name': CLASS_NAMES[true],
+                      'predicted_name': CLASS_NAMES[guessed], 'count': len(ids),
                       'shown': min(10, len(ids)), 'indices': ids[:10].tolist(),
                       'mean_pixel_brightness': float(images[ids].mean()),
                       'interpretation_status': 'Inspect these actual errors; describe the shared visual features '
@@ -103,9 +116,12 @@ def plot_geometry():
             ax.imshow(arrays['regions'], origin='lower', interpolation='nearest', cmap='turbo', alpha=0.8,
                       extent=[arrays['axis_x'][0], arrays['axis_x'][-1], arrays['axis_y'][0], arrays['axis_y'][-1]],
                       aspect='auto')
-            ax.scatter(arrays['x'][:, 0], arrays['x'][:, 1], c=arrays['y'], cmap='coolwarm', s=3, alpha=0.25)
+            for label, colour in [(0, '#173C79'), (1, '#A72A35')]:
+                points = arrays['x'][arrays['y'] == label]
+                ax.scatter(points[:, 0], points[:, 1], c=colour, s=5, alpha=0.45, label=f'Class {label}')
         ax.set(title=f'{name}: {data["counts"][-1]["regions"]} sampled regions', xlabel='x1', ylabel='x2')
         ax.grid(False)
+        ax.legend(loc='upper right', fontsize=7)
     fig.savefig('results/regions.png')
     trace, ax = plt.subplots(figsize=(8, 3.7), layout='constrained')
     for name, data in report.items():
