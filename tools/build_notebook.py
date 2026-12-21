@@ -237,7 +237,9 @@ Convolution outputs and input/weight/bias gradients are checked independently
 against `torch.nn.functional.conv2d`, including stride and padding. The complete
 B1 MLP is also rebuilt in PyTorch; weights are copied, both use float64 and
 training-mode BatchNorm, and both multiply by exactly the same dropout mask.
-The diagnostic above uses small dimensions. The cell below additionally checks
+The diagnostic above uses small dimensions. After training, the workflow also
+copies the learned B1 weights and running statistics into PyTorch and checks both
+outputs and gradients on seven actual training images. The cell below checks
 the actual 3072-input, H-hidden, 43-output shape once your variant is known.
 ''')
 
@@ -283,6 +285,9 @@ code('''
 for filename in ['overfit32_before_fix.json', 'overfit32.json', 'split_gap.json', 'cnn_timing.json']:
     path = Path('results') / filename
     print(filename, json.loads(path.read_text()) if path.exists() else 'NOT RUN')
+if Path('results/trained_mlp_crosscheck.json').exists():
+    trained_check = json.loads(Path('results/trained_mlp_crosscheck.json').read_text())
+    print('Trained B1 weights on actual training images, largest PyTorch difference:', max(trained_check.values()))
 for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'numpy_cnn_affine', 'numpy_cnn_balanced', 'torch_unweighted', 'torch_weighted']:
     if Path(f'results/{name}_history.json').exists():
         plot_history(name)

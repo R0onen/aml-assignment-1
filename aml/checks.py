@@ -1,5 +1,6 @@
 """Finite differences and independent PyTorch comparisons (synthetic data only)."""
 import json
+import copy
 from pathlib import Path
 import numpy as np
 from . import nn
@@ -42,16 +43,24 @@ def layer_check(name, layer, x, rng, records):
         records[f'{name}.parameter{i}'] = error(p.grad.copy(), finite_difference(p.value, objective))
 
 
-def torch_mlp_check(seed=17, hidden=5, inputs=4, classes=3):
+def torch_mlp_check(seed=17, hidden=5, inputs=4, classes=3, source_model=None, batch=None):
     import torch
     from torch import nn as tnn
     torch.set_num_threads(2)
     rng = np.random.default_rng(seed)
-    model = nn.mlp(hidden, seed, inputs=inputs, classes=classes, dtype=np.float64)
+    model = (nn.mlp(hidden, seed, inputs=inputs, classes=classes, dtype=np.float64)
+             if source_model is None else copy.deepcopy(source_model))
+    for parameter in model.parameters():
+        parameter.value = parameter.value.astype(np.float64)
+        parameter.grad = np.zeros_like(parameter.value)
+    for layer in model.layers:
+        if isinstance(layer, nn.BatchNorm1d):
+            layer.mean, layer.var = layer.mean.astype(np.float64), layer.var.astype(np.float64)
     reference = tnn.Sequential(tnn.Linear(inputs, hidden), tnn.BatchNorm1d(hidden), tnn.ReLU(), tnn.Identity(),
                                tnn.Linear(hidden, hidden), tnn.BatchNorm1d(hidden), tnn.ReLU(), tnn.Linear(hidden, classes)).double()
-    x = rng.normal(size=(7, inputs))
-    mask = (rng.random((7, hidden)) >= 0.2).astype(float) / 0.8
+    x = rng.normal(size=(7, inputs)) if batch is None else np.asarray(batch, dtype=np.float64)
+    p = model.layers[3].p
+    mask = (rng.random((len(x), hidden)) >= p).astype(float) / (1 - p)
     model.layers[3].fixed_mask = mask
 
     class FixedDropout(tnn.Module):
@@ -65,8 +74,11 @@ def torch_mlp_check(seed=17, hidden=5, inputs=4, classes=3):
                 target.weight.copy_(torch.tensor(source.W.value.T))
                 target.bias.copy_(torch.tensor(source.b.value))
             elif isinstance(source, nn.BatchNorm1d):
+                target.eps, target.momentum = source.eps, source.momentum
                 target.weight.copy_(torch.tensor(source.gamma.value))
                 target.bias.copy_(torch.tensor(source.beta.value))
+                target.running_mean.copy_(torch.tensor(source.mean))
+                target.running_var.copy_(torch.tensor(source.var))
     xt = torch.tensor(x, requires_grad=True)
     out = model.forward(x)
     expected = reference(xt)

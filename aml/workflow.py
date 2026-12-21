@@ -72,6 +72,9 @@ def execute(config):
             'bn_momentum': 1.0, 'passed': overfit_accuracy == 1.0 and len(history) <= 20}, indent=2))
     mlp, track_history = cached_numpy(nn.mlp(v['H'], seed), 'mlp_track', flat[train], labels[train],
                                       flat[valid], labels[valid], epochs=config['mlp_epochs'], **common)
+    trained_check = torch_mlp_check(seed, hidden=v['H'], inputs=3072, classes=43,
+                                    source_model=mlp, batch=flat[train[:7]])
+    Path('results/trained_mlp_crosscheck.json').write_text(json.dumps(trained_check, indent=2))
     random_model, random_history = cached_numpy(nn.mlp(v['H'], seed), 'mlp_random', flat[random_train],
                               labels[random_train], flat[random_valid], labels[random_valid],
                               epochs=config['mlp_epochs'], **common)
