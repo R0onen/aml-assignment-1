@@ -98,7 +98,7 @@ style()
 
 V = variant(STUDENT_DIGITS) if STUDENT_DIGITS is not None else None
 config = dict(student_digits=STUDENT_DIGITS, mlp_epochs=50, cnn_epochs=40,
-              torch_epochs=80, geometry_epochs=150, cnn_refine_epochs=20, cnn_balance_epochs=20, run_final_test=RUN_FINAL_TEST)
+              torch_epochs=80, geometry_epochs=150, cnn_refine_epochs=20, cnn_balance_epochs=20, cnn_compact_epochs=40, run_final_test=RUN_FINAL_TEST)
 print('Variant:', V if V else 'BLOCKED - last four student-ID digits required')
 print('Python:', platform.python_version(), '| NumPy:', np.__version__)
 if Path('results/environment.json').exists():
@@ -221,7 +221,10 @@ and exposure changes in NumPy; a subsequent 20-epoch low-rate refinement adds
 NumPy-only bilinear rotations and scaling. Validation chooses between the two
 checkpoints. A further 20-epoch candidate uses inverse-frequency sampling to
 address the weak rare classes observed on track validation. Only validation
-selects the final checkpoint. Directional signs are never flipped.
+selects the final checkpoint. A smaller alternative uses three Conv-BN-ReLU-Pool
+blocks of widths 16, 32 and 64, then a 128-unit head. It has 160,811 parameters,
+fewer than the two-convolution baseline, and is trained from scratch with NumPy
+affine augmentation. Directional signs are never flipped.
 
 **PyTorch CNN:** three double-convolution blocks with widths 16, 32 and 64,
 each followed by pooling, then 128 dense units and 43 logits. It uses randomly
@@ -246,7 +249,8 @@ the actual 3072-input, H-hidden, 43-output shape once your variant is known.
 code('''
 fixture_cnn = nn.cnn(41)
 from aml.train import torch_model
-print('NumPy CNN parameters:', sum(p.value.size for p in fixture_cnn.parameters()))
+print('NumPy baseline CNN parameters:', sum(p.value.size for p in fixture_cnn.parameters()))
+print('NumPy compact CNN parameters:', sum(p.value.size for p in nn.cnn_compact(3084).parameters()))
 print('PyTorch CNN parameters:', sum(p.numel() for p in torch_model().parameters()))
 del fixture_cnn
 if V:
@@ -288,7 +292,7 @@ for filename in ['overfit32_before_fix.json', 'overfit32.json', 'split_gap.json'
 if Path('results/trained_mlp_crosscheck.json').exists():
     trained_check = json.loads(Path('results/trained_mlp_crosscheck.json').read_text())
     print('Trained B1 weights on actual training images, largest PyTorch difference:', max(trained_check.values()))
-for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'numpy_cnn_affine', 'numpy_cnn_balanced', 'torch_unweighted', 'torch_weighted']:
+for name in ['overfit32', 'overfit32_calibrated', 'mlp_track', 'mlp_random', 'numpy_cnn', 'numpy_cnn_affine', 'numpy_cnn_balanced', 'numpy_cnn_compact', 'torch_unweighted', 'torch_weighted']:
     if Path(f'results/{name}_history.json').exists():
         plot_history(name)
         plt.show()

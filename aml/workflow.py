@@ -17,7 +17,7 @@ from .report import imbalance_summary
 def training_protocol(config):
     settings = {key: value for key, value in config.items() if key != 'run_final_test'}
     return {'variant': variant(config['student_digits']), 'config': settings, 'version': 2,
-            'selection_policy': 'Track validation: baseline, affine-refined or balanced-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
+            'selection_policy': 'Track validation: baseline, affine-refined, balanced-refined or smaller three-block NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
 
 
 def cached_numpy(model, name, *args, **kwargs):
@@ -99,10 +99,16 @@ def execute(config):
     balanced_score = max(r['val_accuracy'] for r in balanced_history)
     if balanced_score > max(base_score, refined_score):
         cnn, cnn_selection = balanced, 'numpy_cnn_balanced'
+    compact, compact_history = cached_numpy(nn.cnn_compact(seed), 'numpy_cnn_compact',
+                    x[train], labels[train], x[valid], labels[valid], epochs=config['cnn_compact_epochs'],
+                    lr=0.001, augmentation='affine', **common)
+    compact_score = max(r['val_accuracy'] for r in compact_history)
+    if compact_score > max(base_score, refined_score, balanced_score):
+        cnn, cnn_selection = compact, 'numpy_cnn_compact'
     Path('results/numpy_selection.json').write_text(json.dumps({'model': cnn_selection,
              'validation_scores': {'numpy_cnn': base_score, 'numpy_cnn_affine': refined_score,
-                                   'numpy_cnn_balanced': balanced_score}}, indent=2))
-    all_cnn_epochs = cnn_history + refined_history + balanced_history
+                                   'numpy_cnn_balanced': balanced_score, 'numpy_cnn_compact': compact_score}}, indent=2))
+    all_cnn_epochs = cnn_history + refined_history + balanced_history + compact_history
     timing = {'cpu_epoch_seconds': [r['seconds'] for r in all_cnn_epochs],
               'maximum_seconds': max(r['seconds'] for r in all_cnn_epochs),
               'under_180_seconds': max(r['seconds'] for r in all_cnn_epochs) < 180,

@@ -104,6 +104,22 @@ class Flatten(Layer):
         return g.reshape(self.shape)
 
 
+class BatchNorm2d(BatchNorm1d):
+    """Reuse the checked 1-D normalisation over the N, H and W dimensions."""
+    def forward(self, x, training=True):
+        self.image_shape = x.shape
+        n, c, h, w = x.shape
+        rows = x.transpose(0, 2, 3, 1).reshape(-1, c)
+        y = super().forward(rows, training)
+        return y.reshape(n, h, w, c).transpose(0, 3, 1, 2)
+
+    def backward(self, g):
+        n, c, h, w = self.image_shape
+        rows = g.transpose(0, 2, 3, 1).reshape(-1, c)
+        dx = super().backward(rows)
+        return dx.reshape(n, h, w, c).transpose(0, 3, 1, 2)
+
+
 def im2col(x, kernel, stride, padding):
     x = np.pad(x, ((0, 0), (0, 0), (padding, padding), (padding, padding)))
     windows = sliding_window_view(x, (kernel, kernel), axis=(2, 3))
@@ -252,3 +268,14 @@ def cnn(seed):
     return Sequential(Conv2d(3, 12, 5, rng, padding=2), ReLU(), MaxPool2d(),
                       Conv2d(12, 24, 3, rng, padding=1), ReLU(), MaxPool2d(), Flatten(),
                       FullyConnected(24 * 8 * 8, 128, rng), ReLU(), FullyConnected(128, 43, rng))
+
+
+def cnn_compact(seed):
+    rng = np.random.default_rng(seed)
+    layers, channels = [], 3
+    for width in (16, 32, 64):
+        layers.extend([Conv2d(channels, width, 3, rng, padding=1), BatchNorm2d(width),
+                       ReLU(), MaxPool2d()])
+        channels = width
+    return Sequential(*layers, Flatten(), FullyConnected(64 * 4 * 4, 128, rng),
+                      BatchNorm1d(128), ReLU(), Dropout(0.1, rng), FullyConnected(128, 43, rng))

@@ -15,8 +15,9 @@
     "torch_epochs": 80,
     "geometry_epochs": 150,
     "cnn_refine_epochs": 20,
-    "cnn_balance_epochs": 20
+    "cnn_balance_epochs": 20,
+    "cnn_compact_epochs": 40
   },
   "version": 2,
-  "selection_policy": "Track validation: baseline, affine-refined or balanced-refined NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations."
+  "selection_policy": "Track validation: baseline, affine-refined, balanced-refined or smaller three-block NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations."
 }

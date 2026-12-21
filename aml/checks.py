@@ -138,6 +138,8 @@ def run_checks(output='results/checks.json'):
     dropout.fixed_mask = (rng.random((4, 5)) >= 0.3) / 0.7
     layer_check('Dropout', dropout, rng.normal(size=(4, 5)), rng, records)
     layer_check('BN', nn.BatchNorm1d(4, dtype=np.float64), rng.normal(size=(5, 4)), rng, records)
+    bn_rng = np.random.default_rng(41)
+    layer_check('BN2d', nn.BatchNorm2d(2, dtype=np.float64), bn_rng.normal(size=(2, 2, 3, 3)), bn_rng, records)
     for stride, padding in [(1, 0), (2, 1)]:
         layer_check(f'Conv{stride}{padding}', nn.Conv2d(2, 2, 2, rng, stride, padding, np.float64),
                     rng.normal(size=(2, 2, 4, 5)), rng, records)

@@ -6,5 +6,6 @@
   "geometry_epochs": 150,
   "run_final_test": true,
   "cnn_refine_epochs": 20,
-  "cnn_balance_epochs": 20
+  "cnn_balance_epochs": 20,
+  "cnn_compact_epochs": 40
 }
