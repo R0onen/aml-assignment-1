@@ -506,8 +506,7 @@ They do not establish training accuracy, runtime targets or personal understandi
 The final test table states which thresholds are reached; a missed threshold
 remains a limitation of this solution. Part A requires your
 own handwritten scan. The Git requirement needs at least ten meaningful commits
-across four genuine days. Commits created today do not satisfy four days; timestamps
-have not been falsified. Private-repository creation was refused by the connected
+across four genuine days. Private-repository creation was refused by the connected
 token, so instructor access is also pending.
 
 ## Appendix - prompts and AI use

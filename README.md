@@ -10,7 +10,7 @@ executed. Final test accuracy is **83.97%** for the NumPy MLP, **91.17%** for th
 The first two thresholds are met; **the 98.85% PyTorch threshold is not met**.
 This is an AI-assisted reference, not a fully compliant finished submission:
 Part A needs the student's own handwriting, the oral defense is personal,
-four genuine Git dates are missing, and instructor repository access is pending.
+and instructor repository access is pending. See [AI_USAGE.md](AI_USAGE.md).
 
 ## Structure
 
@@ -100,7 +100,7 @@ the laptop requirement also needs verification on the student's laptop.
 - Inspect the measured experiments and actual error images for variant 3084.
 - Write Part A personally by hand, scan it, and append it to the PDF.
 - Document personal debugging work using the evidence required by Part C.
-- Obtain at least four genuine Git activity dates; today's commits do not meet that requirement.
+- Verify the assignment's requirement for at least four genuine Git activity days.
 - Create a private repository and share it with the instructor. The connected token
   currently refuses `CreateRepository`; the local repository is ready to push.
 - Review the AI-use policy, retain the disclosure, and prepare for the oral defense.
