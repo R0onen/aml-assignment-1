@@ -33,9 +33,10 @@ def imbalance_markdown(result):
         lines.append(f"| {row['model']} | {row['accuracy']:.2%} | {row['balanced_accuracy']:.2%} |")
     for title, classes_key, recall_key in [('Five rarest classes', 'rare_classes', 'rare_class_recall'),
                                            ('Five weakest baseline classes', 'weakest_classes', 'weakest_class_recall')]:
-        lines.extend(['', f'**{title}**', '', '| Class | Unweighted recall | Weighted recall |', '|---|---:|---:|'])
+        lines.extend(['', f'**{title}**', '', '| Class | Training images | Unweighted recall | Weighted recall |', '|---|---:|---:|---:|'])
         for cls, before, after in zip(baseline[classes_key], baseline[recall_key], weighted[recall_key]):
-            lines.append(f'| {cls}: {CLASS_NAMES[cls]} | {before:.2%} | {after:.2%} |')
+            count = result.get('training_class_counts', [None] * 43)[cls]
+            lines.append(f'| {cls}: {CLASS_NAMES[cls]} | {count if count is not None else "N/A"} | {before:.2%} | {after:.2%} |')
     lines.extend(['', f"Rare/weak class overlap: {result['rare_weak_overlap']}."])
     return '\n'.join(lines)
 
@@ -57,7 +58,9 @@ def experiment_markdown(rows):
     lines = ['| Run | Change | Validation accuracy | Seconds |', '|---|---|---:|---:|']
     for row in rows:
         name, settings = row['run'], json.loads(row['hyperparameters'])
-        change = changes.get(name, f"Moons MLP: hidden widths {settings.get('widths', [])}")
+        fallback = (f"Moons MLP: hidden widths {settings['widths']}" if 'widths' in settings
+                    else settings.get('stage', name))
+        change = changes.get(name, fallback)
         if name.startswith('inference_'):
             change = f"{settings['models']} trained model(s); {5 if settings['tta5'] else 1} fixed view(s)"
             if settings.get('clean_bn'):
@@ -101,7 +104,7 @@ def imbalance_summary(train_labels, validation_labels, baseline_prediction, weig
                      'balanced_accuracy': float(balanced_accuracy_score(validation_labels, prediction)),
                      'rare_classes': rare.tolist(), 'rare_class_recall': recall[rare].tolist(),
                      'weakest_classes': weakest.tolist(), 'weakest_class_recall': recall[weakest].tolist()})
-    result = {'evaluation_split': split, 'models': rows,
+    result = {'evaluation_split': split, 'models': rows, 'training_class_counts': counts.tolist(),
               'rare_weak_overlap': sorted(set(rare.tolist()) & set(weakest.tolist())),
               'conclusion': 'Rarity measures frequency; low recall also depends on visual similarity, blur, '
                             'lighting and viewpoint. The weakest set is fixed from the unweighted model '

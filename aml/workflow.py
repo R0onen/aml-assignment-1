@@ -49,7 +49,7 @@ def execute(config):
     crosscheck = torch_mlp_check(v['s'], hidden=v['H'], inputs=3072, classes=43)
     Path('results/full_width_crosscheck.json').write_text(json.dumps(crosscheck, indent=2))
     images, labels, tracks = load_data('train')
-    assert len(images) == 26640 and len(np.unique(tracks)) == 888
+    assert len(images) == 26640 and len(np.unique(tracks)) == 888 and len(np.unique(labels)) == 43
     train, valid, info = split_data(labels, tracks, v['s'])
     random_train, random_valid, random_info = split_data(labels, tracks, v['s'], track_safe=False)
     split_report = {'track': info, 'random': random_info}
@@ -162,6 +162,7 @@ def execute(config):
     if config['run_final_test']:
         # No test image is loaded until all architecture and checkpoint choices are frozen.
         test_images, test_labels, _ = load_data('test')
+        assert len(test_images) == 12630 and len(np.unique(test_labels)) == 43
         selected = candidates[selected_name]
         final_test({'mlp': mlp, 'numpy_cnn': cnn, 'torch_best': selected,
                     'torch_unweighted': baseline, 'torch_weighted': weighted}, test_images, test_labels, protocol)

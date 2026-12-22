@@ -279,7 +279,7 @@ targets have been reached.
 
 code('''
 if V and RUN_TRAINING:
-    with Path('results/workflow-console.txt').open('a') as stream, contextlib.redirect_stdout(stream):
+    with Path('results/workflow-console.txt').open('a') as stream, contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
         run_status = execute(config)
     print(run_status)
 elif not V:

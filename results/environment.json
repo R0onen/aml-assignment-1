@@ -21,5 +21,7 @@
     "pypdf": "6.21.4",
     "beautifulsoup4": "4.15.0",
     "mistune": "3.4.0"
-  }
+  },
+  "cpu_quota_cores": 2.0,
+  "compact_and_geometry_blas_threads": 1
 }

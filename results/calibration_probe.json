@@ -1,0 +1,7 @@
+{
+  "split": "track validation",
+  "unweighted_raw_accuracy": 0.9863636363636363,
+  "unweighted_clean_bn_accuracy": 0.9869318181818182,
+  "seconds": 27.740476631000092,
+  "weights_updated": false
+}
