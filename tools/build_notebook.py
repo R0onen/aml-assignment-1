@@ -374,7 +374,8 @@ md('''
 
 The workflow trains the four requested make_moons models: widths 8, 32 and 128,
 and two hidden layers of width 16. Data use 1000 samples, noise 0.2 and seed s.
-Activation patterns are counted on a fixed 400 x 400 grid at epochs 0, 1, 5, 20
+Background colours encode categorical activation patterns, with no numerical
+ordering of colours. Activation patterns are counted on a fixed 400 x 400 grid at epochs 0, 1, 5, 20
 and the final epoch. Patterns are packed into bits without collisions.
 
 For a chosen sampled region, substitute each active ReLU by the identity and
@@ -397,7 +398,7 @@ if Path('results/geometry.json').exists():
     geometry = json.loads(Path('results/geometry.json').read_text())
     for name, measurement in geometry.items():
         print(name, measurement)
-    figures = plot_geometry()
+    figures = plot_geometry(V['s'] if V else 3084)
     plt.show()
 else:
     print('Variant-specific moons training, region counts and affine-map verification: NOT RUN.')

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 from sklearn.metrics import confusion_matrix, recall_score, balanced_accuracy_score
 
 CLASS_NAMES = [
@@ -154,12 +155,14 @@ def confusion_figures(images, targets, prediction):
     return figures, pairs
 
 
-def plot_geometry():
+def plot_geometry(seed=3084):
     report = json.loads(Path('results/geometry.json').read_text())
     fig, axes = plt.subplots(2, 2, figsize=(10, 8), layout='constrained')
     for ax, (name, data) in zip(axes.ravel(), report.items()):
         with np.load(f'results/{name}_regions.npz') as arrays:
-            ax.imshow(arrays['regions'], origin='lower', interpolation='nearest', cmap='turbo', alpha=0.8,
+            count = int(arrays['regions'].max()) + 1
+            palette = 0.55 + 0.4 * np.random.default_rng(seed).random((count, 3))
+            ax.imshow(arrays['regions'], origin='lower', interpolation='nearest', cmap=ListedColormap(palette),
                       extent=[arrays['axis_x'][0], arrays['axis_x'][-1], arrays['axis_y'][0], arrays['axis_y'][-1]],
                       aspect='auto')
             for label, colour in [(0, '#173C79'), (1, '#A72A35')]:

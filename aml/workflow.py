@@ -123,7 +123,9 @@ def execute(config):
                                seed=seed, epochs=config['torch_epochs'], weighted=True)
     base_pred = torch_predict(baseline, x[valid]).argmax(1)
     weight_pred = torch_predict(weighted, x[valid]).argmax(1)
-    imbalance_summary(labels[train], labels[valid], base_pred, weight_pred)
+    _, imbalance_figure = imbalance_summary(labels[train], labels[valid], base_pred, weight_pred)
+    import matplotlib.pyplot as plt
+    plt.close(imbalance_figure)
     candidates = {'unweighted': TorchPredictor([baseline]), 'weighted': TorchPredictor([weighted]),
                   'mean': TorchPredictor([baseline, weighted]),
                   'unweighted_tta5': TorchPredictor([baseline], True),
