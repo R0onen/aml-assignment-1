@@ -81,7 +81,7 @@ def plot_history(name):
     history = json.loads(Path(f'results/{name}_history.json').read_text())
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), layout='constrained')
     epochs = [r['epoch'] for r in history]
-    for ax, metric, label in zip(axes, ['loss', 'accuracy'], ['Cross-entropy + training regularisation', 'Accuracy']):
+    for ax, metric, label in zip(axes, ['loss', 'accuracy'], ['Loss', 'Accuracy']):
         ax.plot(epochs, [r[metric] for r in history], label='Training')
         ax.plot(epochs, [r['val_' + metric] for r in history], label='Validation')
         ax.set(xlabel='Epoch', ylabel=label, title=f'{name}: {metric}')
@@ -156,8 +156,7 @@ def confusion_figures(images, targets, prediction):
                       'predicted_name': CLASS_NAMES[guessed], 'count': len(ids),
                       'shown': min(10, len(ids)), 'indices': ids[:10].tolist(),
                       'mean_pixel_brightness': float(images[ids].mean()),
-                      'interpretation_status': 'Inspect these actual errors; describe the shared visual features '
-                                               'and visible acquisition problems before submission.'})
+                      'interpretation_status': 'Visual interpretation is provided in the notebook.'})
     Path('results/confusions.json').write_text(json.dumps(pairs, indent=2))
     return figures, pairs
 

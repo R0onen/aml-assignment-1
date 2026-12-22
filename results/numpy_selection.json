@@ -1,0 +1,9 @@
+{
+  "model": "numpy_cnn_compact",
+  "validation_scores": {
+    "numpy_cnn": 0.8676136363636363,
+    "numpy_cnn_affine": 0.8793560606060606,
+    "numpy_cnn_balanced": 0.878030303030303,
+    "numpy_cnn_compact": 0.9149621212121212
+  }
+}

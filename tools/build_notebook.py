@@ -26,8 +26,7 @@ threshold is claimed without a recorded final test result. Part A still requires
 the student's personal handwritten scan, and Part D is an individual oral defense.
 
 **Assistance and collaboration.** OpenAI Codex drafted the implementation, checks,
-workflow and text. Human discussions: not supplied by the student; complete this
-declaration before submission. Substantial AI drafting goes beyond the document's
+workflow and text. Human discussions: none, as confirmed by the student. Substantial AI drafting goes beyond the document's
 stated concept-lookup/debugging allowance. Review what may be retained with the
 instructor and personally adapt the work as required. The oral defense must be
 performed independently.
@@ -36,6 +35,9 @@ This file includes all implementation modules. Run it in a writable directory wi
 the dependencies in `requirements.txt` installed. The first cells write the modules;
 later cells run diagnostics and, once configured, the experiments.
 ''')
+
+if (ROOT / 'results/summary.md').exists():
+    md((ROOT / 'results/summary.md').read_text())
 
 code('''
 from pathlib import Path
@@ -360,14 +362,7 @@ else:
     print('Final test: NOT RUN. Accuracy targets and actual confusion pairs remain unverified.')
 ''')
 
-md('''
-**Error interpretation to complete from the actual images.** For each of the two
-most frequent directed confusions, inspect the ten displayed errors and name
-the shared visual feature and any visible acquisition problem. If fewer than
-ten errors exist for a pair, all available examples are shown and the shortfall
-is explicit; images are never duplicated to inflate the count. No specific pair
-or visual cause is asserted before the experiment is run.
-''')
+md((ROOT / 'results/error_analysis.md').read_text() if (ROOT / 'results/error_analysis.md').exists() else 'Inspect the actual confusion images and complete their visual interpretation.')
 
 md('''
 ## B4 - geometry of ReLU networks
@@ -429,6 +424,9 @@ if Path('results/geometry.json').exists():
 else:
     print('Variant-specific moons training, region counts and affine-map verification: NOT RUN.')
 ''')
+
+if (ROOT / 'results/conclusions.md').exists():
+    md((ROOT / 'results/conclusions.md').read_text())
 
 md('''
 ## C - experiment log and debugging evidence

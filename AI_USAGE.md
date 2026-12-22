@@ -26,5 +26,6 @@ be satisfied honestly by commits all made during this session.
 
 - Last four student-ID digits: `3084`.
 - Instructor GitHub username: `неизвестно` (unknown).
+- Human discussions: `Ни с кем из людей не обсуждал` (none).
 
 Further prompts, if any, should be appended verbatim before submission.

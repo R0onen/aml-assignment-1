@@ -1,0 +1,120 @@
+{
+  "evaluation_split": "frozen final test",
+  "models": [
+    {
+      "model": "unweighted",
+      "accuracy": 0.9745051464766429,
+      "balanced_accuracy": 0.9562842961255499,
+      "rare_classes": [
+        0,
+        19,
+        37,
+        24,
+        27
+      ],
+      "rare_class_recall": [
+        1.0,
+        1.0,
+        1.0,
+        0.9888888888888889,
+        0.5166666666666667
+      ],
+      "weakest_classes": [
+        27,
+        41,
+        22,
+        18,
+        21
+      ],
+      "weakest_class_recall": [
+        0.5166666666666667,
+        0.6333333333333333,
+        0.7416666666666667,
+        0.8512820512820513,
+        0.8777777777777778
+      ]
+    },
+    {
+      "model": "weighted",
+      "accuracy": 0.9746634996041171,
+      "balanced_accuracy": 0.9573048449228935,
+      "rare_classes": [
+        0,
+        19,
+        37,
+        24,
+        27
+      ],
+      "rare_class_recall": [
+        0.9833333333333333,
+        1.0,
+        1.0,
+        0.9777777777777777,
+        0.5
+      ],
+      "weakest_classes": [
+        27,
+        41,
+        22,
+        18,
+        21
+      ],
+      "weakest_class_recall": [
+        0.5,
+        1.0,
+        0.7833333333333333,
+        0.8256410256410256,
+        0.7666666666666667
+      ]
+    }
+  ],
+  "training_class_counts": [
+    120,
+    1200,
+    1200,
+    780,
+    1050,
+    1020,
+    240,
+    780,
+    780,
+    780,
+    1080,
+    720,
+    1140,
+    1140,
+    420,
+    330,
+    240,
+    600,
+    660,
+    120,
+    180,
+    180,
+    210,
+    300,
+    150,
+    810,
+    330,
+    150,
+    300,
+    150,
+    240,
+    420,
+    150,
+    390,
+    240,
+    660,
+    210,
+    120,
+    1110,
+    180,
+    180,
+    150,
+    150
+  ],
+  "rare_weak_overlap": [
+    27
+  ],
+  "conclusion": "Rarity measures frequency; low recall also depends on visual similarity, blur, lighting and viewpoint. The weakest set is fixed from the unweighted model so that the comparison does not change its target after reweighting."
+}

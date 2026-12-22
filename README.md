@@ -4,9 +4,13 @@ A small NumPy library, a reproducible experiment workflow, and one self-containe
 English notebook. Repository owner: **Yernur Kazhyakpar**. See [AI_USAGE.md](AI_USAGE.md)
 for the substantial AI assistance used in this reference draft.
 
-**Variant: 3084 (seed 3084, H=140).** Personal experiments are in progress.
-The measured report distinguishes reached targets from any remaining limitations.
-Part A still needs the student's own handwritten scan and Part D is an oral defense.
+**Variant: 3084 (seed 3084, H=140).** All programming experiments have been
+executed. Final test accuracy is **83.97%** for the NumPy MLP, **91.17%** for the
+160,811-parameter NumPy CNN, and **98.15%** for the selected PyTorch ensemble.
+The first two thresholds are met; **the 98.85% PyTorch threshold is not met**.
+This is an AI-assisted reference, not a fully compliant finished submission:
+Part A needs the student's own handwriting, the oral defense is personal,
+four genuine Git dates are missing, and instructor repository access is pending.
 
 ## Structure
 

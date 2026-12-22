@@ -1,0 +1,120 @@
+{
+  "evaluation_split": "track validation",
+  "models": [
+    {
+      "model": "unweighted",
+      "accuracy": 0.9863636363636363,
+      "balanced_accuracy": 0.9734302325581395,
+      "rare_classes": [
+        0,
+        19,
+        37,
+        24,
+        27
+      ],
+      "rare_class_recall": [
+        0.7666666666666667,
+        1.0,
+        1.0,
+        0.9333333333333333,
+        1.0
+      ],
+      "weakest_classes": [
+        29,
+        0,
+        15,
+        40,
+        41
+      ],
+      "weakest_class_recall": [
+        0.7333333333333333,
+        0.7666666666666667,
+        0.8444444444444444,
+        0.8666666666666667,
+        0.9
+      ]
+    },
+    {
+      "model": "weighted",
+      "accuracy": 0.9857954545454546,
+      "balanced_accuracy": 0.9717669496739265,
+      "rare_classes": [
+        0,
+        19,
+        37,
+        24,
+        27
+      ],
+      "rare_class_recall": [
+        0.8,
+        1.0,
+        1.0,
+        0.9666666666666667,
+        1.0
+      ],
+      "weakest_classes": [
+        29,
+        0,
+        15,
+        40,
+        41
+      ],
+      "weakest_class_recall": [
+        0.7666666666666667,
+        0.8,
+        0.7222222222222222,
+        1.0,
+        0.9
+      ]
+    }
+  ],
+  "training_class_counts": [
+    120,
+    1200,
+    1200,
+    780,
+    1050,
+    1020,
+    240,
+    780,
+    780,
+    780,
+    1080,
+    720,
+    1140,
+    1140,
+    420,
+    330,
+    240,
+    600,
+    660,
+    120,
+    180,
+    180,
+    210,
+    300,
+    150,
+    810,
+    330,
+    150,
+    300,
+    150,
+    240,
+    420,
+    150,
+    390,
+    240,
+    660,
+    210,
+    120,
+    1110,
+    180,
+    180,
+    150,
+    150
+  ],
+  "rare_weak_overlap": [
+    0
+  ],
+  "conclusion": "Rarity measures frequency; low recall also depends on visual similarity, blur, lighting and viewpoint. The weakest set is fixed from the unweighted model so that the comparison does not change its target after reweighting."
+}

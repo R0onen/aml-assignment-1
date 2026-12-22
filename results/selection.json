@@ -1,0 +1,18 @@
+{
+  "model": "mean_tta5",
+  "criterion": "track-validation accuracy; simpler strategy wins ties",
+  "scores": {
+    "unweighted": 0.9863636363636363,
+    "weighted": 0.9857954545454546,
+    "mean": 0.9893939393939394,
+    "unweighted_tta5": 0.9893939393939394,
+    "weighted_tta5": 0.9882575757575758,
+    "mean_tta5": 0.9924242424242424,
+    "clean_bn_unweighted": 0.9869318181818182,
+    "clean_bn_weighted": 0.9861742424242425,
+    "clean_bn_mean": 0.9890151515151515,
+    "clean_bn_unweighted_tta5": 0.9901515151515151,
+    "clean_bn_weighted_tta5": 0.9857954545454546,
+    "clean_bn_mean_tta5": 0.9918560606060606
+  }
+}

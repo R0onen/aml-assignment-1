@@ -1,0 +1,46 @@
+[
+  {
+    "true": 18,
+    "predicted": 27,
+    "true_name": "General caution",
+    "predicted_name": "Pedestrians",
+    "count": 28,
+    "shown": 10,
+    "indices": [
+      1030,
+      1435,
+      2069,
+      2757,
+      2913,
+      3643,
+      3770,
+      4672,
+      5026,
+      5411
+    ],
+    "mean_pixel_brightness": 55.36805943080357,
+    "interpretation_status": "Visual interpretation is provided in the notebook."
+  },
+  {
+    "true": 22,
+    "predicted": 25,
+    "true_name": "Bumpy road",
+    "predicted_name": "Road work",
+    "count": 18,
+    "shown": 10,
+    "indices": [
+      513,
+      3457,
+      5095,
+      6530,
+      6901,
+      7578,
+      7917,
+      8068,
+      9103,
+      9239
+    ],
+    "mean_pixel_brightness": 77.68695746527777,
+    "interpretation_status": "Visual interpretation is provided in the notebook."
+  }
+]
