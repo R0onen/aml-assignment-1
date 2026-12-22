@@ -396,8 +396,34 @@ do not automatically mean better validation accuracy.
 code('''
 if Path('results/geometry.json').exists():
     geometry = json.loads(Path('results/geometry.json').read_text())
+    epochs = [row['epoch'] for row in next(iter(geometry.values()))['counts']]
+    table = ['| Hidden widths | ' + ' | '.join('Epoch ' + str(e) for e in epochs) + ' | Validation |',
+             '|---|' + '---:|' * (len(epochs) + 1)]
     for name, measurement in geometry.items():
-        print(name, measurement)
+        widths = '[' + name.removeprefix('moons_').replace('_', ', ') + ']'
+        values = [widths] + [str(row['regions']) for row in measurement['counts']] + [f"{measurement['validation_accuracy']:.2%}"]
+        table.append('| ' + ' | '.join(values) + ' |')
+    display(Markdown('\\n'.join(table)))
+    from aml.geometry import moons_model, affine_map, pattern_and_output
+    from aml.train import load_numpy_state
+    chosen = geometry['moons_16_16']
+    chosen_model = load_numpy_state(moons_model((16, 16), np.random.default_rng(V['s'])), 'moons_16_16_weights')
+    reference = np.array(chosen['affine_reference_point'])
+    pattern, _ = pattern_and_output(chosen_model, reference[None])
+    assert pattern[0].astype(int).tolist() == chosen['affine_pattern']
+    A, offset = affine_map(chosen_model, reference)
+    with np.load('results/moons_16_16_regions.npz') as region_data:
+        gx, gy = np.meshgrid(region_data['axis_x'], region_data['axis_y'])
+        grid = np.column_stack([gx.ravel(), gy.ravel()])
+        points = grid[region_data['regions'].ravel() == chosen['affine_region_id']]
+    affine_error = float(np.max(np.abs(points @ A + offset - chosen_model.forward(points, False))))
+    assert affine_error < 1e-10
+    print('Chosen model: hidden widths [16, 16]; map returns two logits.')
+    print('Reference point:', reference.tolist())
+    print('Activation pattern:', chosen['affine_pattern'])
+    print('A:', A.tolist())
+    print('b:', offset.tolist())
+    print('Verified grid points:', len(points), '| maximum affine error:', affine_error)
     figures = plot_geometry(V['s'] if V else 3084)
     plt.show()
 else:

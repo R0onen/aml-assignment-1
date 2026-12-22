@@ -131,8 +131,14 @@ def execute(config):
                   'unweighted_tta5': TorchPredictor([baseline], True),
                   'weighted_tta5': TorchPredictor([weighted], True),
                   'mean_tta5': TorchPredictor([baseline, weighted], True)}
-    calibrated_base = recalibrate_batchnorm(baseline, x[train], seed)
-    calibrated_weighted = recalibrate_batchnorm(weighted, x[train], seed)
+    calibrated_models = {}
+    for name, model in [('unweighted', baseline), ('weighted', weighted)]:
+        start = time.perf_counter()
+        calibrated_models[name] = recalibrate_batchnorm(model, x[train], seed)
+        score = float(np.mean(torch_predict(calibrated_models[name], x[valid]).argmax(1) == labels[valid]))
+        log_run('calibration_' + name, seed, {'stage': 'BN statistics only; no gradient updates',
+                'clean_training_images': len(train)}, score, time.perf_counter() - start)
+    calibrated_base, calibrated_weighted = calibrated_models['unweighted'], calibrated_models['weighted']
     candidates.update({'clean_bn_unweighted': TorchPredictor([calibrated_base]),
                        'clean_bn_weighted': TorchPredictor([calibrated_weighted]),
                        'clean_bn_mean': TorchPredictor([calibrated_base, calibrated_weighted]),

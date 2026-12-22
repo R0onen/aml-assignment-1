@@ -42,7 +42,16 @@ def affine_map(model, point):
     return matrix, offset
 
 
-def run_geometry(seed, epochs=150):
+def moons_model(widths, rng):
+    layers, inputs = [], 2
+    for width in widths:
+        layers.extend([nn.FullyConnected(inputs, width, rng, np.float64), nn.ReLU()])
+        inputs = width
+    layers.append(nn.FullyConnected(inputs, 2, rng, np.float64))
+    return nn.Sequential(*layers)
+
+
+def run_geometry(seed, epochs=150, run_suffix=''):
     x, y = make_moons(n_samples=1000, noise=0.2, random_state=seed)
     xt, xv, yt, yv = train_test_split(x, y, test_size=0.2, stratify=y, random_state=seed)
     axis_x = np.linspace(x[:, 0].min() - 0.4, x[:, 0].max() + 0.4, 400)
@@ -53,12 +62,7 @@ def run_geometry(seed, epochs=150):
     results = {}
     for widths in [(8,), (32,), (128,), (16, 16)]:
         rng = np.random.default_rng(seed)
-        layers, inputs = [], 2
-        for width in widths:
-            layers.extend([nn.FullyConnected(inputs, width, rng, np.float64), nn.ReLU()])
-            inputs = width
-        layers.append(nn.FullyConnected(inputs, 2, rng, np.float64))
-        model = nn.Sequential(*layers)
+        model = moons_model(widths, rng)
         optimiser = nn.Adam(model.parameters(), lr=0.01)
         history, counts = [], []
         start = time.perf_counter()
@@ -84,10 +88,14 @@ def run_geometry(seed, epochs=150):
         name = 'moons_' + '_'.join(map(str, widths))
         settings = {'widths': widths, 'epochs': epochs, 'lr': 0.01, 'grid': [400, 400],
                     'affine_points': len(points), 'affine_max_error': residual}
-        log_run(name, seed, settings, history[-1], time.perf_counter() - start)
+        log_run(name + run_suffix, seed, settings, history[-1], time.perf_counter() - start)
         results[name] = {'counts': counts, 'validation_accuracy': history[-1],
                          'affine_matrix': matrix.tolist(), 'affine_offset': offset.tolist(),
-                         'affine_points': len(points), 'affine_max_error': residual}
+                         'affine_points': len(points), 'affine_max_error': residual,
+                         'affine_region_id': region, 'affine_reference_point': points[0].tolist(),
+                         'affine_pattern': pattern_and_output(model, points[:1])[0][0].astype(int).tolist()}
+        np.savez_compressed(f'results/{name}_weights.npz',
+                            **{f'p{i}': p.value for i, p in enumerate(model.parameters())})
         np.savez_compressed(f'results/{name}_regions.npz', regions=inverse.reshape(400, 400),
                             axis_x=axis_x, axis_y=axis_y, x=x, y=y)
         print(name, results[name], flush=True)

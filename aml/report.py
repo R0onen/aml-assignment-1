@@ -51,6 +51,8 @@ def experiment_markdown(rows):
         'numpy_cnn_compact': 'Smaller CNN: Conv-BN blocks 16/32/64 and a 128-unit head',
         'torch_unweighted': 'Six-convolution CNN; ordinary cross-entropy',
         'torch_weighted': 'Same CNN; inverse-frequency-weighted cross-entropy',
+        'calibration_unweighted': 'Fit BN statistics to clean training images; weights fixed',
+        'calibration_weighted': 'Same BN calibration for the weighted CNN; weights fixed',
         'bug_reproduction_random_split': 'Controlled reproduction of the earlier unequal split sizes'}
     lines = ['| Run | Change | Validation accuracy | Seconds |', '|---|---|---:|---:|']
     for row in rows:
@@ -62,6 +64,8 @@ def experiment_markdown(rows):
                 change += "; BN statistics fitted to clean training images"
         elif 'epochs' in settings:
             change += f"; {settings['epochs']} epochs"
+        if name.endswith('_affine_evidence'):
+            change += '; repeat to save activation masks and weights'
         score = float(row['validation_accuracy']) if row['validation_accuracy'] else -1
         value = f'{score:.2%}' if score >= 0 else 'N/A'
         if row['status'] != 'completed':
