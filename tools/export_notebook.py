@@ -15,7 +15,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Preformatted, Spacer, Image, Table, TableStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Preformatted, Spacer, Image, Table, TableStyle, PageBreak, KeepTogether
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT_DIR = Path(matplotlib.get_data_path()) / 'fonts' / 'ttf'
@@ -50,7 +50,12 @@ def inline(tag):
     return re.sub(r'</?(?:p|blockquote|li|td|th|h[1-6])[^>]*>', '', text)
 
 
-def markdown_flow(source):
+def markdown_flow(source, attachments=None):
+    typed_theory = source.startswith('# Part A - typed theory supplement')
+    # Markdown sanitizers do not recognise Jupyter's attachment: URI scheme.
+    # Give embedded attachments local aliases before parsing; never fetch them.
+    for name in (attachments or {}):
+        source = source.replace(f'attachment:{name}', f'__notebook_attachment__/{name}')
     soup = BeautifulSoup(mistune.html(source), 'html.parser')
     flow = []
     for element in soup.children:
@@ -62,6 +67,17 @@ def markdown_flow(source):
             for index, item in enumerate(element.find_all('li', recursive=False), start=1):
                 prefix = f'{index}. ' if element.name == 'ol' else '• '
                 flow.append(Paragraph(prefix + inline(item), STYLES['body']))
+        elif element.name == 'p' and element.find('img') and not element.get_text(strip=True):
+            for tag in element.find_all('img'):
+                uri = tag['src']
+                if uri.startswith('__notebook_attachment__/'):
+                    data = (attachments or {})[uri.removeprefix('__notebook_attachment__/')]['image/png']
+                    image = Image(BytesIO(base64.b64decode(data)))
+                else:
+                    image = Image(str(ROOT / uri))
+                scale = min(WIDTH / image.imageWidth, 180 * mm / image.imageHeight, 1)
+                image.drawWidth, image.drawHeight = image.imageWidth * scale, image.imageHeight * scale
+                flow.extend([image, Spacer(1, 8)])
         elif element.name == 'table':
             rows = [[Paragraph(inline(cell), STYLES['body']) for cell in row.find_all(['td', 'th'])]
                     for row in element.find_all('tr')]
@@ -72,7 +88,13 @@ def markdown_flow(source):
                                             ('LINEBELOW', (0, 0), (-1, -1), 0.3, colors.HexColor('#CFDDE2'))]))
                 flow.extend([table, Spacer(1, 8)])
         elif element.name == 'pre':
-            flow.extend(code_flow(element.get_text(), 'code'))
+            block = code_flow(element.get_text(), 'code')
+            if typed_theory:
+                if flow and isinstance(flow[-1], Paragraph):
+                    flow[-1].keepWithNext = True
+                flow.append(KeepTogether(block))
+            else:
+                flow.extend(block)
         else:
             flow.append(Paragraph(inline(element), STYLES['body']))
     return flow
@@ -103,7 +125,9 @@ def main():
     flow = []
     for cell in notebook.cells:
         if cell.cell_type == 'markdown':
-            flow.extend(markdown_flow(cell.source))
+            if cell.source.startswith('# Part A - typed theory supplement'):
+                flow.append(PageBreak())
+            flow.extend(markdown_flow(cell.source, cell.get('attachments', {})))
         elif cell.cell_type == 'code':
             flow.extend(code_flow(cell.source, 'code'))
             for output in cell.get('outputs', []):

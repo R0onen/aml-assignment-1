@@ -11,6 +11,11 @@ No handwritten Part A solution was generated. No test accuracy, training history
 or instructor access has been invented. Git author metadata identifies the repository
 owner, while this file discloses the assistance.
 
+At the student's later request, Codex also drafted the typed Part A supplement,
+including the A1 numerical solution, A2 derivations and A3 region analysis.
+It is presented as a study supplement; the assignment's handwritten requirement
+and restriction on AI-generated Part A answers still apply.
+
 ## User prompt used in this session
 
 The attached document was *Advanced Machine Learning Take-home assignment 1.pdf*.
@@ -27,5 +32,9 @@ The user's request was:
 - Last four student-ID digits: `3084`.
 - Instructor GitHub username: `неизвестно` (unknown).
 - Human discussions: `Ни с кем из людей не обсуждал` (none).
+
+## Request for the typed theory supplement
+
+> можешь вместо рукописной части А добавить просто печатную часть А?
 
 Further prompts, if any, should be appended verbatim before submission.

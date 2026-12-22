@@ -18,6 +18,8 @@ and instructor repository access is pending. See [AI_USAGE.md](AI_USAGE.md).
 |---|---|
 | `assignment.ipynb` | Self-contained English notebook, including module source |
 | `assignment.pdf` | Export of the executed diagnostic notebook |
+| `PART_A.md` | Typed A1-A3 study supplement for variant 3084, appended to the notebook and PDF |
+| `tools/build_part_a.py` | Reproducible A1 calculations, A2 gradient checks and A3 figures |
 | `aml/nn.py` | NumPy layers, loss, optimisers and two model builders |
 | `aml/data.py` | Official GTSRB loading, matched splits and augmentation |
 | `aml/checks.py` | Finite differences and independent PyTorch comparisons |
@@ -102,13 +104,15 @@ the laptop requirement also needs verification on the student's laptop.
 - Document personal debugging work using the evidence required by Part C.
 - Verify the assignment's requirement for at least four genuine Git activity days.
 - Create a private repository and share it with the instructor. The connected token
-  currently refuses `CreateRepository`; the local repository is ready to push.
+  initially refused `CreateRepository`. The project has since been pushed to
+  [R0onen/aml-assignment-1](https://github.com/R0onen/aml-assignment-1), which is public
+  at the student's request; instructor-specific access is still to be arranged.
 - Review the AI-use policy, retain the disclosure, and prepare for the oral defense.
 
-For a user-created empty private repository (the instructor username is still unknown):
+The instructor username is still unknown. The existing remote is:
 
 ```sh
-git remote add origin https://github.com/R0onen/REPOSITORY_NAME.git
+git remote -v
 git push -u origin main
 ```
 

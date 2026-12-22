@@ -1,5 +1,6 @@
 """Build the deliverable notebook from readable, version-controlled sources."""
 from pathlib import Path
+import base64
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,8 +23,9 @@ md('''
 
 **Variant 3084: a=3, b=0, c=8, d=4; seed=3084; H=140.** This notebook includes
 an original AI-assisted implementation and measured experiments. No accuracy
-threshold is claimed without a recorded final test result. Part A still requires
-the student's personal handwritten scan, and Part D is an individual oral defense.
+threshold is claimed without a recorded final test result. A typed Part A supplement
+is appended; the assignment still requires the student's personal handwritten scan.
+Part D is an individual oral defense.
 
 **Assistance and collaboration.** OpenAI Codex drafted the implementation, checks,
 workflow and text. Human discussions: none, as confirmed by the student. Substantial AI drafting goes beyond the document's
@@ -111,8 +113,10 @@ md('''
 ## Part A - personal handwritten work
 
 The assignment explicitly rejects typed or AI-generated answers to Part A.
-No completed answer is supplied here. Personally solve A1-A3 on paper, round to
-four decimal places, scan the pages and append them to the exported PDF.
+A completed typed study supplement for variant 3084 is appended at the end of
+this notebook at the student's request. For the assessment, personally solve
+A1-A3 on paper, round to four decimal places, scan the pages and append them
+to the exported PDF.
 
 Before submission, check that your pages include the computational graph,
 the full forward pass, all nine parameter gradients, the SGD update and loss check;
@@ -506,8 +510,10 @@ They do not establish training accuracy, runtime targets or personal understandi
 The final test table states which thresholds are reached; a missed threshold
 remains a limitation of this solution. Part A requires your
 own handwritten scan. The Git requirement needs at least ten meaningful commits
-across four genuine days. Private-repository creation was refused by the connected
-token, so instructor access is also pending.
+across four genuine days. The repository is published at
+https://github.com/R0onen/aml-assignment-1 with public visibility, as requested
+by the student. The assignment requires a private repository shared with the
+instructor; that access requirement remains to be checked.
 
 ## Appendix - prompts and AI use
 ''')
@@ -524,6 +530,15 @@ md('''
 - NumPy, scikit-learn, Matplotlib, PyTorch and torchvision documentation for API
   semantics. No pretrained model or copied solution code is used.
 ''')
+
+if (ROOT / 'PART_A.md').exists():
+    supplement = (ROOT / 'PART_A.md').read_text()
+    attachments = {}
+    for filename in ['part_a_graph.png', 'part_a_regions.png']:
+        supplement = supplement.replace(f'results/{filename}', f'attachment:{filename}')
+        attachments[filename] = {'image/png': base64.b64encode((ROOT / 'results' / filename).read_bytes()).decode()}
+    md(supplement)
+    cells[-1]['attachments'] = attachments
 
 notebook = nbf.v4.new_notebook(cells=cells)
 notebook.metadata = {'kernelspec': {'display_name': 'Python 3 (AML)', 'language': 'python', 'name': 'aml'},
