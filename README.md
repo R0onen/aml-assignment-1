@@ -18,6 +18,7 @@ Part A still needs the student's own handwritten scan and Part D is an oral defe
 | `aml/data.py` | Official GTSRB loading, matched splits and augmentation |
 | `aml/checks.py` | Finite differences and independent PyTorch comparisons |
 | `aml/train.py` | Training, CSV logging, checkpoints and final evaluation |
+| `aml/debugging.py` | Controlled training reproduction of the earlier split bug |
 | `aml/geometry.py` | Moons experiments, activation regions and affine maps |
 | `aml/report.py` | Figures generated from actual outputs |
 | `aml/workflow.py` | A single orchestrator, used from notebook and CLI |
@@ -65,7 +66,7 @@ configuration cell:
 .venv/bin/python tools/export_notebook.py
 ```
 
-The exporter embeds DejaVu fonts from `/usr/share/fonts/truetype/dejavu` and
+The exporter embeds DejaVu fonts bundled with Matplotlib and
 uses ReportLab; no browser service or LaTeX installation is needed. To append
 your personally handwritten Part A scan:
 
@@ -76,12 +77,15 @@ your personally handwritten Part A scan:
 ## Models
 
 - B1: the required `FC(H)-BN-ReLU-Dropout-FC(H)-BN-ReLU-FC(43)`, with `H=100+10*d`.
-- B2: `Conv(3,12,5)-ReLU-Pool-Conv(12,24,3)-ReLU-Pool-FC(128)-ReLU-FC(43)`.
+- B2 compares that two-convolution baseline with a smaller 160,811-parameter CNN:
+  three `Conv-BN-ReLU-Pool` blocks of widths 16/32/64, then a 128-unit head.
 - B3: three small double-convolution blocks with widths 16, 32, 64, then `FC(128)-FC(43)`.
 
 All models start from random weights. The NumPy affine refinement continues its own
 baseline checkpoint. Validation also compares single PyTorch models, probability
-averaging, and five fixed one-pixel translations; ties favour simpler inference.
+averaging, clean-training BatchNorm calibration, and five fixed one-pixel
+translations; ties favour simpler inference. Compact NumPy and geometry runs
+use one BLAS thread; the remaining training uses two.
 Small architecture alone does not guarantee the
 assignment's 82%, 90%, and 98.85% test thresholds. Actual final metrics determine
 whether a threshold is met. CNN epoch time is measured on the execution host;

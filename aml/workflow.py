@@ -9,15 +9,16 @@ from . import nn
 from .checks import run_checks, torch_mlp_check
 from .data import variant, load_data, split_data, normalise
 from .train import (fit_numpy, load_numpy_state, fit_torch, torch_model, torch_predict,
-                    numpy_predict, final_test, TorchPredictor, log_run)
+                    numpy_predict, final_test, TorchPredictor, log_run, recalibrate_batchnorm)
 from .geometry import run_geometry
 from .report import imbalance_summary
+from .debugging import reproduce_split_bug
 
 
 def training_protocol(config):
     settings = {key: value for key, value in config.items() if key != 'run_final_test'}
     return {'variant': variant(config['student_digits']), 'config': settings, 'version': 2,
-            'selection_policy': 'Track validation: baseline, affine-refined, balanced-refined or smaller three-block NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations.'}
+            'selection_policy': 'Track validation: four NumPy CNN candidates; PyTorch single models or probability mean, with optional clean-training BN calibration and five fixed translations.'}
 
 
 def cached_numpy(model, name, *args, **kwargs):
@@ -78,6 +79,7 @@ def execute(config):
     random_model, random_history = cached_numpy(nn.mlp(v['H'], seed), 'mlp_random', flat[random_train],
                               labels[random_train], flat[random_valid], labels[random_valid],
                               epochs=config['mlp_epochs'], **common)
+    reproduce_split_bug(flat, labels, tracks, seed, v['H'], random_history)
     gap = {'track_validation_accuracy': max(r['val_accuracy'] for r in track_history),
            'random_validation_accuracy': max(r['val_accuracy'] for r in random_history)}
     gap['random_minus_track'] = gap['random_validation_accuracy'] - gap['track_validation_accuracy']
@@ -99,9 +101,10 @@ def execute(config):
     balanced_score = max(r['val_accuracy'] for r in balanced_history)
     if balanced_score > max(base_score, refined_score):
         cnn, cnn_selection = balanced, 'numpy_cnn_balanced'
-    compact, compact_history = cached_numpy(nn.cnn_compact(seed), 'numpy_cnn_compact',
-                    x[train], labels[train], x[valid], labels[valid], epochs=config['cnn_compact_epochs'],
-                    lr=0.001, augmentation='affine', **common)
+    with threadpool_limits(1):
+        compact, compact_history = cached_numpy(nn.cnn_compact(seed), 'numpy_cnn_compact',
+                        x[train], labels[train], x[valid], labels[valid], epochs=config['cnn_compact_epochs'],
+                        lr=0.001, augmentation='affine', **common)
     compact_score = max(r['val_accuracy'] for r in compact_history)
     if compact_score > max(base_score, refined_score, balanced_score):
         cnn, cnn_selection = compact, 'numpy_cnn_compact'
@@ -126,18 +129,28 @@ def execute(config):
                   'unweighted_tta5': TorchPredictor([baseline], True),
                   'weighted_tta5': TorchPredictor([weighted], True),
                   'mean_tta5': TorchPredictor([baseline, weighted], True)}
+    calibrated_base = recalibrate_batchnorm(baseline, x[train], seed)
+    calibrated_weighted = recalibrate_batchnorm(weighted, x[train], seed)
+    candidates.update({'clean_bn_unweighted': TorchPredictor([calibrated_base]),
+                       'clean_bn_weighted': TorchPredictor([calibrated_weighted]),
+                       'clean_bn_mean': TorchPredictor([calibrated_base, calibrated_weighted]),
+                       'clean_bn_unweighted_tta5': TorchPredictor([calibrated_base], True),
+                       'clean_bn_weighted_tta5': TorchPredictor([calibrated_weighted], True),
+                       'clean_bn_mean_tta5': TorchPredictor([calibrated_base, calibrated_weighted], True)})
     scores = {}
     for name, predictor in candidates.items():
         start = time.perf_counter()
         scores[name] = float(np.mean(predictor.predict(x[valid]).argmax(1) == labels[valid]))
         log_run('inference_' + name, seed, {'stage': 'validation-only inference selection',
-                'models': len(predictor.models), 'tta5': predictor.tta}, scores[name], time.perf_counter() - start)
+                'models': len(predictor.models), 'tta5': predictor.tta,
+                'clean_bn': name.startswith('clean_bn')}, scores[name], time.perf_counter() - start)
     # Insertion order breaks ties in favour of the simpler strategy.
     selected_name = max(scores, key=scores.get)
     Path('results/selection.json').write_text(json.dumps({'model': selected_name,
             'criterion': 'track-validation accuracy; simpler strategy wins ties', 'scores': scores}, indent=2))
     if not Path('results/geometry.json').exists():
-        run_geometry(seed, config['geometry_epochs'])
+        with threadpool_limits(1):
+            run_geometry(seed, config['geometry_epochs'])
     if config['run_final_test']:
         # No test image is loaded until all architecture and checkpoint choices are frozen.
         test_images, test_labels, _ = load_data('test')

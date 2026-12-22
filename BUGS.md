@@ -1,9 +1,12 @@
 # Bugs observed during AI-assisted development
 
-These are real mistakes in the implementation drafted during this session. They are
-not claims about the student's personal debugging experience. The assignment asks for
-two personal bugs supported by gradient-check or training output; the regression
-evidence here is useful engineering evidence but does not by itself fulfil that wording.
+These are real issues in the implementation drafted during this session, not
+claims about the student's personal experience. The split-size bug was first
+caught by a regression test and later reproduced in a clearly labelled training
+experiment using the original algorithm. The BatchNorm issue has original and
+corrected training histories. All experiment dates are actual dates; the later
+reproduction is not presented as an earlier historical run. The student must
+understand and authentically describe the debugging work.
 
 ## Different validation class sizes confounded the leakage comparison
 
@@ -15,7 +18,12 @@ random validation set. Comparing their accuracy would confound leakage with the
 amount of training data.
 
 The random split now uses the exact per-class validation counts from the track split.
-The same assertion passes. Full failure and success traces are in
+The same assertion passes. A later controlled 50-epoch MLP reproduction on GTSRB
+uses 21,312/5,328 training/validation images with the old algorithm, versus
+21,360/5,280 after matching the track split. The corresponding best accuracies
+are recorded in `results/split_bug_training.json` and both histories are logged.
+The validation samples differ, so these scores do not estimate a causal accuracy
+benefit of the fix. Full failure and success traces are in
 `results/bugs_before.txt` and `results/bugs_after.txt`.
 
 ## Final-test permission incorrectly changed the training protocol

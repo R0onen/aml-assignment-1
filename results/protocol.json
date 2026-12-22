@@ -19,5 +19,5 @@
     "cnn_compact_epochs": 40
   },
   "version": 2,
-  "selection_policy": "Track validation: baseline, affine-refined, balanced-refined or smaller three-block NumPy CNN; PyTorch single models or probability mean, each with or without five fixed translations."
+  "selection_policy": "Track validation: four NumPy CNN candidates; PyTorch single models or probability mean, with optional clean-training BN calibration and five fixed translations."
 }

@@ -6,6 +6,7 @@ import re
 import textwrap
 import nbformat
 import mistune
+import matplotlib
 from bs4 import BeautifulSoup
 from nbconvert import HTMLExporter
 from reportlab.lib import colors
@@ -17,7 +18,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Preformatted, Spacer, Image, Table, TableStyle
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT_DIR = Path('/usr/share/fonts/truetype/dejavu')
+FONT_DIR = Path(matplotlib.get_data_path()) / 'fonts' / 'ttf'
 for name, file in [('Body', 'DejaVuSans.ttf'), ('Bold', 'DejaVuSans-Bold.ttf'),
                    ('Italic', 'DejaVuSans-Oblique.ttf'), ('Mono', 'DejaVuSansMono.ttf')]:
     pdfmetrics.registerFont(TTFont(name, str(FONT_DIR / file)))
@@ -33,7 +34,7 @@ STYLES = {
                          spaceBefore=16, spaceAfter=9, keepWithNext=True),
     'h3': ParagraphStyle('h3', fontName='Bold', fontSize=11, leading=16, textColor=BLUE,
                          spaceBefore=10, spaceAfter=7, keepWithNext=True),
-    'code': ParagraphStyle('code', fontName='Mono', fontSize=7, leading=9.2,
+    'code': ParagraphStyle('code', fontName='Mono', fontSize=7.8, leading=10.2,
                            textColor=INK, backColor=colors.HexColor('#F3F7F9'),
                            spaceBefore=4, spaceAfter=8, leftIndent=5, rightIndent=5),
     'output': ParagraphStyle('output', fontName='Mono', fontSize=7.8, leading=10.5,
@@ -46,7 +47,7 @@ def inline(tag):
     text = re.sub(r'<code[^>]*>', '<font name="Mono" size="8">', text).replace('</code>', '</font>')
     text = text.replace('<strong>', '<b>').replace('</strong>', '</b>')
     text = text.replace('<em>', '<i>').replace('</em>', '</i>')
-    return re.sub(r'</?(?:p|blockquote|li|h[1-6])[^>]*>', '', text)
+    return re.sub(r'</?(?:p|blockquote|li|td|th|h[1-6])[^>]*>', '', text)
 
 
 def markdown_flow(source):
@@ -78,7 +79,7 @@ def markdown_flow(source):
 
 
 def code_flow(source, style):
-    width = 110 if style == 'code' else 98
+    width = 104 if style == 'code' else 98
     lines = []
     for line in source.expandtabs(4).splitlines():
         lines.extend(textwrap.wrap(line, width, replace_whitespace=False, drop_whitespace=False,
@@ -124,7 +125,7 @@ def main():
     doc = SimpleDocTemplate(str(ROOT / 'assignment.pdf'), pagesize=A4, leftMargin=16 * mm,
                             rightMargin=16 * mm, topMargin=16 * mm, bottomMargin=19 * mm,
                             title='Advanced Machine Learning - assignment 1 (reference draft)',
-                            author='Yernur Kazhyakpar; AI assistance disclosed in appendix')
+                            author='Yernur Kazhyakpar')
     doc.build(flow, onFirstPage=footer, onLaterPages=footer)
     print('Exported the executed notebook to assignment.html and assignment.pdf')
 

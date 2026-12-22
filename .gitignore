@@ -5,4 +5,4 @@ data/
 results/*.npz
 results/*.pt
 tmp/
-results/download-console.txt
+results/*console.txt

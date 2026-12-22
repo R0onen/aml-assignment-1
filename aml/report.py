@@ -24,6 +24,51 @@ def style():
                          'axes.titleweight': 'bold', 'axes.grid': True, 'grid.alpha': 0.15})
 
 
+def imbalance_markdown(result):
+    baseline, weighted = result['models']
+    lines = [f"**Evaluation: {result['evaluation_split']}.**", '',
+             '| Model | Accuracy | Balanced accuracy |', '|---|---:|---:|']
+    for row in result['models']:
+        lines.append(f"| {row['model']} | {row['accuracy']:.2%} | {row['balanced_accuracy']:.2%} |")
+    for title, classes_key, recall_key in [('Five rarest classes', 'rare_classes', 'rare_class_recall'),
+                                           ('Five weakest baseline classes', 'weakest_classes', 'weakest_class_recall')]:
+        lines.extend(['', f'**{title}**', '', '| Class | Unweighted recall | Weighted recall |', '|---|---:|---:|'])
+        for cls, before, after in zip(baseline[classes_key], baseline[recall_key], weighted[recall_key]):
+            lines.append(f'| {cls}: {CLASS_NAMES[cls]} | {before:.2%} | {after:.2%} |')
+    lines.extend(['', f"Rare/weak class overlap: {result['rare_weak_overlap']}."])
+    return '\n'.join(lines)
+
+
+def experiment_markdown(rows):
+    changes = {
+        'overfit32': '32 images; dropout off; BN momentum 0.1',
+        'overfit32_calibrated': 'Same 32 images; BN momentum 1.0',
+        'mlp_track': 'Required MLP; track split', 'mlp_random': 'Same MLP; matched random split',
+        'numpy_cnn': 'Two-convolution baseline; translation and exposure',
+        'numpy_cnn_affine': 'Continue baseline with NumPy rotations and scaling',
+        'numpy_cnn_balanced': 'Add inverse-frequency sampling to affine refinement',
+        'numpy_cnn_compact': 'Smaller CNN: Conv-BN blocks 16/32/64 and a 128-unit head',
+        'torch_unweighted': 'Six-convolution CNN; ordinary cross-entropy',
+        'torch_weighted': 'Same CNN; inverse-frequency-weighted cross-entropy',
+        'bug_reproduction_random_split': 'Controlled reproduction of the earlier unequal split sizes'}
+    lines = ['| Run | Change | Validation accuracy | Seconds |', '|---|---|---:|---:|']
+    for row in rows:
+        name, settings = row['run'], json.loads(row['hyperparameters'])
+        change = changes.get(name, f"Moons MLP: hidden widths {settings.get('widths', [])}")
+        if name.startswith('inference_'):
+            change = f"{settings['models']} trained model(s); {5 if settings['tta5'] else 1} fixed view(s)"
+            if settings.get('clean_bn'):
+                change += "; BN statistics fitted to clean training images"
+        elif 'epochs' in settings:
+            change += f"; {settings['epochs']} epochs"
+        score = float(row['validation_accuracy']) if row['validation_accuracy'] else -1
+        value = f'{score:.2%}' if score >= 0 else 'N/A'
+        if row['status'] != 'completed':
+            change += '; ' + row['status']
+        lines.append(f"| {name} | {change} | {value} | {float(row['seconds']):.1f} |")
+    return '\n'.join(lines)
+
+
 def plot_history(name):
     history = json.loads(Path(f'results/{name}_history.json').read_text())
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), layout='constrained')

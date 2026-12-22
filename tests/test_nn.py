@@ -5,6 +5,18 @@ from aml import nn
 
 
 class OptimiserTests(unittest.TestCase):
+    def test_bn_calibration_preserves_weights_and_original_model(self):
+        from aml.train import recalibrate_batchnorm
+        torch.manual_seed(3084)
+        model = torch.nn.Sequential(torch.nn.Conv2d(3, 2, 1), torch.nn.BatchNorm2d(2))
+        weights = [p.detach().clone() for p in model.parameters()]
+        calibrated = recalibrate_batchnorm(model, np.ones((8, 3, 32, 32), np.float32) * 0.5, 3084, 4)
+        for before, after in zip(weights, calibrated.parameters()):
+            self.assertTrue(torch.equal(before, after))
+        self.assertTrue(torch.equal(model[1].running_mean, torch.zeros(2)))
+        self.assertFalse(torch.equal(calibrated[1].running_mean, torch.zeros(2)))
+        self.assertFalse(calibrated.training)
+
     def test_probability_averaging_and_translation_views(self):
         from aml.train import TorchPredictor, torch_predict
         torch.manual_seed(3084)

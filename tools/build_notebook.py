@@ -60,7 +60,7 @@ the upstream gradient to the selected maximum and sums overlapping contributions
 ''')
 
 for filename in ['aml/__init__.py', 'aml/nn.py', 'aml/data.py', 'aml/checks.py',
-                 'aml/train.py', 'aml/geometry.py', 'aml/report.py', 'aml/workflow.py']:
+                 'aml/train.py', 'aml/debugging.py', 'aml/geometry.py', 'aml/report.py', 'aml/workflow.py']:
     source = (ROOT / filename).read_text()
     code(f'%%writefile {filename}\n{source}')
 
@@ -90,7 +90,7 @@ from threadpoolctl import threadpool_limits
 from aml import nn
 from aml.data import variant, load_data, split_data, normalise
 from aml.checks import run_checks, torch_mlp_check
-from aml.report import style, plot_history, plot_geometry, imbalance_summary, confusion_figures
+from aml.report import style, plot_history, plot_geometry, imbalance_summary, imbalance_markdown, experiment_markdown, confusion_figures
 from aml.workflow import execute
 threadpool_limits(2)
 style()
@@ -234,12 +234,15 @@ architecture, seed and training budget. Only validation accuracy selects the
 final model. Before opening the test set, validation additionally compares
 probability averaging of the two already-required runs, and fixed one-pixel
 translations (centre, left, right, up and down). A simpler strategy wins ties.
-No larger backbone or pretrained model is introduced.
+Validation also compares recomputing BatchNorm running statistics on clean
+training images, with every weight held fixed. This uses no validation images
+for fitting statistics. No larger backbone or pretrained model is introduced.
 
 Convolution outputs and input/weight/bias gradients are checked independently
 against `torch.nn.functional.conv2d`, including stride and padding. The complete
 B1 MLP is also rebuilt in PyTorch; weights are copied, both use float64 and
-training-mode BatchNorm, and both multiply by exactly the same dropout mask.
+training-mode BatchNorm, and both multiply by exactly the same dropout mask. A shared random upstream
+gradient makes the differentiated scalar objective identical in both libraries.
 The diagnostic above uses small dimensions. After training, the workflow also
 copies the learned B1 weights and running statistics into PyTorch and checks both
 outputs and gradients on seven actual training images. The cell below checks
@@ -317,7 +320,7 @@ recall while reducing total accuracy, so both metrics are retained.
 
 code('''
 if Path('results/imbalance.json').exists():
-    print(json.dumps(json.loads(Path('results/imbalance.json').read_text()), indent=2))
+    display(Markdown(imbalance_markdown(json.loads(Path('results/imbalance.json').read_text()))))
     from IPython.display import Image as NotebookImage
     display(NotebookImage(filename='results/imbalance.png'))
 else:
@@ -344,7 +347,7 @@ if Path('results/final_test.json').exists():
         train_indices, _, _ = split_data(labels, tracks, V['s'])
         test_ablation, test_ablation_figure = imbalance_summary(labels[train_indices], test_labels,
             baseline_test_prediction, weighted_test_prediction, split='frozen final test', suffix='_test')
-        print('Final-test imbalance ablation:', json.dumps(test_ablation, indent=2))
+        display(Markdown(imbalance_markdown(test_ablation)))
         display(test_ablation_figure)
         plt.close(test_ablation_figure)
     with np.load('results/torch_best_test_predictions.npz') as output:
@@ -424,14 +427,19 @@ AI-assisted drafting:
    diagnostic reached 100% evaluation accuracy at epoch 13. Both actual training
    histories are retained in the experiment log and notebook outputs.
 
-The next cell reproduces the fixed workflow regressions. Original failure traces are
+A separate controlled 50-epoch run reproduces the previously discovered split
+algorithm on the actual GTSRB training data. It is explicitly labelled as a later
+reproduction, not an earlier historical training run. The next cell prints its
+actual before/after training evidence and reproduces the fixed workflow regressions. Original failure traces are
 stored in `results/bugs_before.txt`, and passing traces in `results/bugs_after.txt`.
-These are workflow regressions, **not** a claim that the student personally made
-two bugs with the gradient-check/training evidence required by the assignment.
-Add your own qualifying debugging evidence before submission.
+The split issue and BatchNorm issue have actual training evidence. They arose
+in this AI-assisted implementation; the student must personally understand and
+authentically describe the debugging work rather than claim an invented experience.
 ''')
 
 code('''
+if Path('results/split_bug_training.json').exists():
+    print('Controlled reproduction of the earlier split bug:', json.dumps(json.loads(Path('results/split_bug_training.json').read_text()), indent=2))
 # Synthetic regression fixtures; these digits are not the student's variant.
 from aml.workflow import training_protocol
 fixture = dict(student_digits='0041', mlp_epochs=5, run_final_test=False)
@@ -449,8 +457,7 @@ print('Matched validation class counts:', np.bincount(fixture_labels[track_valid
 log = Path('results/experiments.csv')
 rows = list(csv.DictReader(log.open())) if log.exists() else []
 if rows:
-    display(Markdown('| Run | Validation accuracy | Seconds | Status |\\n|---|---:|---:|---|\\n' +
-        '\\n'.join(f"| {r['run']} | {float(r['validation_accuracy']):.4f} | {float(r['seconds']):.1f} | {r['status']} |" for r in rows)))
+    display(Markdown(experiment_markdown(rows)))
 else:
     print('Experiment log: no training runs yet.')
 ''')

@@ -135,6 +135,20 @@ class TorchPredictor:
         return np.log(np.maximum(total / (len(self.models) * len(shifts)), 1e-30))
 
 
+def recalibrate_batchnorm(model, x, seed, batch_size=256):
+    """Fit only BN running statistics to clean training images; weights stay fixed."""
+    import torch
+    from torch.optim.swa_utils import update_bn
+    calibrated = copy.deepcopy(model)
+    for parameter in calibrated.parameters():
+        parameter.grad = None
+    torch.manual_seed(seed)
+    order = np.random.default_rng(seed).permutation(len(x))
+    batches = (torch.from_numpy(x[order[i:i + batch_size]]) for i in range(0, len(x), batch_size))
+    update_bn(batches, calibrated, device=next(calibrated.parameters()).device)
+    return calibrated.eval()
+
+
 def fit_torch(x, y, xv, yv, seed, name, epochs=60, weighted=False, lr=0.001, batch_size=128):
     import torch
     import torch.nn.functional as F

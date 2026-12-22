@@ -1,4 +1,5 @@
 test_affine_sampler_matches_torch_grid_sample (test_nn.OptimiserTests.test_affine_sampler_matches_torch_grid_sample) ... ok
+test_bn_calibration_preserves_weights_and_original_model (test_nn.OptimiserTests.test_bn_calibration_preserves_weights_and_original_model) ... ok
 test_gradient_accumulation_and_clear (test_nn.OptimiserTests.test_gradient_accumulation_and_clear) ... ok
 test_inverted_dropout_has_correct_expectation (test_nn.OptimiserTests.test_inverted_dropout_has_correct_expectation) ... ok
 test_optimisers_match_torch_over_multiple_steps (test_nn.OptimiserTests.test_optimisers_match_torch_over_multiple_steps) ... ok
@@ -7,6 +8,6 @@ test_final_test_switch_does_not_change_training_protocol (test_protocol.Protocol
 test_random_and_track_splits_have_identical_class_sizes (test_protocol.ProtocolTests.test_random_and_track_splits_have_identical_class_sizes) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 4.332s
+Ran 8 tests in 9.200s
 
 OK
